@@ -569,6 +569,7 @@ function iteratePreview(){
  if(!v){toast('اكتب التعديل المطلوب');return}
  const files=state.lastFiles||[];
  if(!files.length){toast('مفيش مشروع مفتوح');return}
+ if($('#pve')){$('#pve').value='';}
  $('#pv').classList.remove('open');
  const ctx=files.map(f=>'```'+langOf(f.n)+' '+f.n+'\n'+f.c+'\n```').join('\n\n');
  const api='عدّل على المشروع الحالي حسب الطلب ده: '+v+'\nرجّع الملفات كاملة بعد التعديل بنفس الشكل.\n\nالملفات الحالية:\n'+ctx;
