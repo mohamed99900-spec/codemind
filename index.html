@@ -388,12 +388,15 @@ function openPreview(files,title){const h=buildPage(files);if(!h){toast('مفي�
  state.lastFiles=files;if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
  $('#pvt').textContent=title||'معاينة المشروع';$('#pvf').srcdoc=h;$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));window.open(u,'_blank')}}
 $('#pvx').onclick=()=>{$('#pv').classList.remove('open');$('#pvf').srcdoc=''};
+function runPvFix(){const err=state.pverr||'';if(!err)return;if(state.busy){toast('استنى الرد الحالي يخلص');return}
+ $('#pve').value='المعاينة طلعت الخطأ ده وقت التشغيل: '+err+' — صلّح الكود خالص وابعت المشروع كامل شغال من أول مرة.';
+ $('#pverr').classList.remove('on');iteratePreview()}
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='pverr'||typeof d.m!=='string')return;
  if(!$('#pv').classList.contains('open'))return;
- state.pverr=d.m;$('#pverrm').textContent=d.m.slice(0,300);$('#pverr').classList.add('on')});
-$('#pverrb').onclick=()=>{const err=state.pverr||'';if(!err)return;if(state.busy){toast('استنى الرد الحالي يخلص');return}
- $('#pve').value='المعاينة طلعت الخطأ ده وقت التشغيل: '+err+' — صلّح الكود خالص وابعت المشروع كامل شغال من أول مرة.';
- $('#pverr').classList.remove('on');iteratePreview()};
+ if(state.pverr===d.m&&$('#pverr').classList.contains('on'))return;
+ state.pverr=d.m;$('#pverrm').textContent=d.m.slice(0,300);$('#pverr').classList.add('on');
+ if(state.autoFixLeft>0&&!state.busy){state.autoFixLeft--;toast('الكود فيه خطأ — بصلّحه لوحدي');setTimeout(()=>{try{runPvFix()}catch(e){}},800)}});
+$('#pverrb').onclick=()=>{state.autoFixLeft=0;runPvFix()};
 $('#pvi').onclick=()=>iteratePreview();
 $('#pve').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();iteratePreview()}});
 const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
@@ -602,11 +605,9 @@ const CHAIN=[
  {k:'groq',m:'openai/gpt-oss-120b'},
  {k:'groq',m:'qwen/qwen3.8-27b'},
  {k:'groq',m:'allam-2-7b'},
- {k:'polli',m:'openai-fast'},
- {k:'polli',m:'openai-large'},
- {k:'polli',m:'openai'},
- {k:'polli',m:'mistral'}
+ {k:'polli',m:'openai-fast'}
 ];
+const DEAD=new Set();
 const MAX_PARTS=20;
 function fenceOpen(t){return ((t.match(/```/g)||[]).length%2)===1}
 function needsMore(t,fr){
@@ -635,6 +636,7 @@ async function runChain(c,m,cont,ctrl){
  let rate=0,auth=0,server=0,other=0,lastStatus=0,waitHint=0;
  for(const step of CHAIN){
   if(step.k==='groq'&&!key)continue;
+  if(DEAD.has(step.k+':'+step.m))continue;
   const body={model:step.m,messages:ctxMsgs(c,extra),stream:true,temperature:.6};
   if(step.k==='groq')body.max_tokens=mt;
   let r;
@@ -651,6 +653,7 @@ async function runChain(c,m,cont,ctrl){
   if(!r.ok){
    let tx='';try{tx=await r.text()}catch(e){}
    lastStatus=r.status;
+   if(r.status===404||/NOT_FOUND|isn't on the Classic API/i.test(tx)){DEAD.add(step.k+':'+step.m);other++;continue}
    if(r.status===429||r.status===402||/rate|limit|credits|Retry after/i.test(tx)){rate++;const mm=tx.match(/[Rr]etry after (\d+)/);if(mm&&+mm[1]>0&&+mm[1]<=120)waitHint=Math.max(waitHint,+mm[1])}
    else if(r.status===401||r.status===403)auth++;
    else if(r.status>=500)server++;
@@ -728,6 +731,7 @@ async function onSend(){if(state.busy){stopGen();return}
  c.msgs.push(um);if(c.msgs.length===1)c.title=(txt||atts[0]&&atts[0].name||'محادثة').slice(0,42);c.ts=Date.now();
  state.chats=[c,...state.chats.filter(x=>x!==c)];
  inp.value='';autoGrow();state.atts=[];renderAtts();
+ state.autoFixLeft=1;
  const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);save();render(true);stream(c,am)}
 function regen(){if(state.busy)return;const c=cur();if(!c)return;
  const l=c.msgs[c.msgs.length-1];if(l&&l.role==='assistant')c.msgs.pop();const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);render(true);stream(c,am)}
