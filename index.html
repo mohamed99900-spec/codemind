@@ -605,7 +605,7 @@ function ctxMsgs(c,extra){const lim=60000;let out=[],tot=0;for(let i=c.msgs.leng
   const lastU=[...c.msgs].reverse().find(m=>m.role==='user'&&!m.streaming&&(m.content||m.api));
   const req=lastU?(lastU.api||lastU.content):'';
   const compact=[{role:'system',content:SYS+(state.deep?DEEP:'')},
-   {role:'user',content:'ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n'+proj+'\n\nالطلب الجديد: '+req}];
+   {role:'user',content:'ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n'+proj+'\n\nالطلب الجديد: '+req+'\n\nرجّع المشروع كامل بعد التعديل: كل ملف في code block مستقل باسمه على سطر الـfence (زي ```html index.html)، ومن غير أي اختصار أو «باقي الكود زي ما هو».'}];
   const cLen=JSON.stringify(compact).length,fLen=JSON.stringify(full).length;
   if(proj.length<=42000&&cLen<fLen*.85)return compact;
  }
