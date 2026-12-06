@@ -205,6 +205,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #pverrb:hover{filter:brightness(1.08)}
 #pvs{flex:1;display:flex;justify-content:center;align-items:stretch;background:#0b0a0d;overflow:hidden}#pvf{flex:1;border:0;background:#fff;width:100%;height:100%}#pvs.fixed #pvf{flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 60px rgba(0,0,0,.6)}#pvw{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:3px;flex:none}#pvw button{padding:5px 10px;border-radius:8px;font-size:12px;color:var(--mut);border:0;background:none;cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}#pvw button:hover{color:var(--tx)}#pvw button.on{background:rgba(255,255,255,.13);color:var(--tx)}
 @media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px;grid-template-areas:"tt nx nv" "in in go";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{display:none}}
+/* ---------- shared link view (recipient) ---------- */
+body.shared{overflow:hidden;background:#0b0a0d}
+body.shared #app,body.shared #dock,body.shared #shade,body.shared #pvx,body.shared #pve,body.shared #pvi,body.shared #pvw{display:none!important}
+body.shared #pv{background:#0b0a0d}
+body.shared #pvh{display:flex!important;grid-template-areas:none!important;gap:8px;align-items:center;padding:9px 12px;background:#121016;border-bottom:1px solid var(--line)}
+body.shared #pvt{flex:1 1 auto;max-width:none;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.shared .sbtn{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);font:600 12.5px var(--font);cursor:pointer;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),transform var(--t1) var(--ease)}
+body.shared .sbtn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}
+body.shared .sbtn:active{transform:scale(.97)}
+body.shared .sbtn.pri{background:var(--grad);border:0;color:#fff}
+body.shared .sbtn svg{width:14px;height:14px}
+body.shared #pvs{background:#0b0a0d}
 #toast{position:fixed;bottom:112px;left:50%;transform:translateX(-50%) translateY(16px);padding:10px 19px;border-radius:30px;background:rgba(24,20,32,.96);border:1px solid rgba(76,194,241,.4);box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease);z-index:200;pointer-events:none;font-size:var(--fs-13)}
 #toast{display:flex;align-items:center;gap:8px}#toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}#toast button{padding:5px 12px;border-radius:20px;border:0;background:var(--grad);color:#fff;font:600 12px var(--sans);cursor:pointer}
 #shade{display:none}
@@ -423,6 +435,42 @@ async function doShare(files){
  if(!s.hasBase){modal(`<h3>رابط المشاركة</h3><p>التطبيق شغال من ملف مش من رابط، فمفيش رابط عام يتعمل. نزّل المشروع كصفحة واحدة وارفعه على أي استضافة مجانية (Netlify Drop / GitHub Pages).</p><div class="mrow"><button class="g" id="dp">تنزيل صفحة واحدة</button><button id="cls">إغلاق</button></div>`);$('#cls').onclick=closeModal;$('#dp').onclick=()=>{const h=buildPage(files);if(h)dl(new Blob([h],{type:'text/html'}),'index.html');else toast('مفيش HTML')};return}
  modal(`<h3>🔗 رابط مشروعك جاهز</h3><p>أي حد يفتح الرابط يشوف المشروع شغال. المشروع نفسه محفوظ جوه الرابط (بدون سيرفر).${s.len>8000?'<br><b style="color:#fbbf24">الرابط طويل شوية؛ لو واتساب قصّه ابعته كملف.</b>':''}</p><input class="field" id="sl" readonly value="${esc(s.url)}"><div class="mrow"><button class="g" id="cp">نسخ الرابط</button><button id="cls">إغلاق</button></div>`);
  $('#sl').onclick=e=>e.target.select();$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(s.url)}catch(e){$('#sl').select();document.execCommand('copy')}toast('تم نسخ الرابط');};$('#cls').onclick=closeModal}
+/* ---------- shared link: recipient view ---------- */
+function shareName(files){
+ const e=files.find(f=>/(^|\/)index\.html?$/i.test(f.n))||files.find(f=>/\.html?$/i.test(f.n))||files[0]||{};
+ const t=String(e.c||'').match(/<title[^>]*>([^<]{1,70})<\/title>/i);
+ if(t&&t[1].trim())return t[1].trim();
+ const b=String(e.n||'').split('/').pop().replace(/\.[^.]+$/,'').trim();
+ if(b&&!/^(index|main|app|home)$/i.test(b))return b;
+ return 'مشروع';
+}
+function openShared(files){
+ const nm=shareName(files),n=files.length;
+ openPreview(files,nm);
+ document.title=nm+' — مشروع من CodeMind';
+ const bar=$('#pvh'),anchorEl=$('#pvn');
+ const mk=(id,txt,cls)=>{const b=document.createElement('button');b.id=id;b.className='sbtn'+(cls?' '+cls:'');b.innerHTML=txt;bar.insertBefore(b,anchorEl);return b};
+ const d=mk('pvd',SV('<path d="M12 3.5v10M8 10l4 4 4-4"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/>'),'');
+ d.title='تنزيل المشروع ZIP';d.setAttribute('aria-label','تنزيل المشروع ZIP');
+ const c=document.createElement('button');c.id='pvsc';c.className='sbtn pri';c.textContent='CodeMind';c.title='افتح CodeMind';bar.appendChild(c);
+ d.onclick=()=>dl(zip(files),(nm.replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');
+ c.onclick=()=>{location.hash='';location.reload()};
+}
+function openShareError(){
+ const doc='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'
+ +'*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#1b1725 0%,#0b0a0d 62%);color:#eceaf2;font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}'
+ +'.c{max-width:380px;text-align:center}.ic{width:54px;height:54px;margin:0 auto 16px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#9ecbff}'
+ +'.ic svg{width:26px;height:26px}h1{font-size:18px;margin:0 0 8px;font-weight:700}p{margin:0 0 18px;color:#a9a4b8;font-size:13.5px}'
+ +'a{display:inline-block;padding:11px 20px;border-radius:12px;background:linear-gradient(135deg,#6d5efc,#3fa9f5);color:#fff;text-decoration:none;font-weight:700;font-size:13.5px}'
+ +'</style></head><body><div class="c"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.4 1.4"/><path d="M14 10.5a4 4 0 0 0-5.7 0L5.5 13.3a4 4 0 0 0 5.7 5.7l1.4-1.4"/></svg></div>'
+ +'<h1>الرابط ناقص أو مش مظبوط</h1><p>رابط المشروع لازم يتفتح كامل زي ما اتبعت. لو اتقصّ في الطريق (بيحصل في واتساب مع الروابط الطويلة)، اطلبه منه تاني كامل، أو خليه يبعتلك المشروع كـ ZIP.</p>'
+ +'<a href="./">افتح CodeMind</a></div></body></html>';
+ $('#pvt').textContent='رابط مش مكتمل';
+ document.title='رابط مش مكتمل — CodeMind';
+ $('#pvn').style.display='none';
+ $('#pvf').srcdoc=doc;
+ $('#pv').classList.add('open');
+}
 /* ---------- rendering ---------- */
 const wrap=$('#wrap'),chatEl=$('#chat');
 const SV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -896,8 +944,12 @@ const put=(id,svg)=>{const e=document.getElementById(id);if(e)e.innerHTML=svg};
 put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfile',IC.clip);put('ic-bdeep',IC.chip);put('ic-setb',IC.gear);
 /* ---------- boot ---------- */
 (async()=>{
- const shared=await readShare();
- if(shared&&shared.length){document.body.insertAdjacentHTML('beforeend','');openPreview(shared,'مشروع مشارَك');$('#pvx').onclick=()=>{location.hash='';$('#pv').classList.remove('open');$('#pvf').srcdoc=''};}
+ if(/^#p=[dr][\w-]+$/.test(location.hash)){
+  document.body.classList.add('shared');
+  $('#pvt').textContent='بنجهّز المشروع…';
+  let shared=null;try{shared=await readShare()}catch(e){}
+  if(shared&&shared.length)openShared(shared);else openShareError();
+ }
  if(innerWidth<=820){$('#app').classList.add('collapsed');$('#in').placeholder='اكتب طلبك البرمجي…'}
  state.chats.forEach(c=>c.msgs.forEach(m=>{if(m.streaming){m.streaming=false}}));
  state.cur=state.chats[0]?state.chats[0].id:null;
