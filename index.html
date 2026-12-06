@@ -657,7 +657,13 @@ async function runChain(c,m,cont,ctrl,contMsg){
     signal:ctrl.signal});
   }catch(e){
    if(e.name==='AbortError')return{ok:false,abort:true};
-   other++;continue;
+   let again=false;
+   for(let k=0;k<2&&!again;k++){try{await sleep(1200,ctrl.signal);
+     r=await fetch(step.k==='groq'?GROQ:API,{method:'POST',
+      headers:step.k==='groq'?{'Content-Type':'application/json','Authorization':'Bearer '+key}:{'Content-Type':'application/json'},
+      body:JSON.stringify(step.k==='groq'?body:Object.assign({},body,{private:true,referrer:'codemind'})),signal:ctrl.signal});again=true}
+    catch(e2){if(e2.name==='AbortError')return{ok:false,abort:true}}}
+   if(!again){other++;continue}
   }
   if(!r.ok){
    let tx='';try{tx=await r.text()}catch(e){}
@@ -678,7 +684,8 @@ async function runChain(c,m,cont,ctrl,contMsg){
   }
   let fr='';
   try{fr=await readStream(r,m,cont,ctrl)}
-  catch(e){if(e.name==='AbortError')return{ok:false,abort:true}}
+  catch(e){if(e.name==='AbortError')return{ok:false,abort:true}
+   if(m.content&&m.content.trim())return{ok:true,fr:'length'}}
   if(m.content&&m.content.trim())return{ok:true,fr};
   other++;
  }
