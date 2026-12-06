@@ -210,7 +210,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #pverrm{flex:1;white-space:pre-wrap;word-break:break-word}
 #pverrb{flex:0 0 auto;background:#fbbf24;color:#1a1200;border:0;border-radius:8px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;direction:rtl}
 #pverrb:hover{filter:brightness(1.08)}
-#pvs{flex:1;display:flex;justify-content:center;align-items:stretch;background:#0b0a0d;overflow:hidden}#pvf{flex:1;border:0;background:#fff;width:100%;height:100%}#pvs.fixed #pvf{flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 60px rgba(0,0,0,.6)}#pvw{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:3px;flex:none}#pvw button{padding:5px 10px;border-radius:8px;font-size:12px;color:var(--mut);border:0;background:none;cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}#pvw button:hover{color:var(--tx)}#pvw button.on{background:rgba(255,255,255,.13);color:var(--tx)}
+#pvs{position:relative;flex:1;display:flex;justify-content:center;align-items:stretch;background:#0b0a0d;overflow:hidden}#pvf{flex:1;border:0;background:#fff;width:100%;height:100%}#pvs.fixed #pvf{flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 60px rgba(0,0,0,.6)}#pvw{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:3px;flex:none}#pvw button{padding:5px 10px;border-radius:8px;font-size:12px;color:var(--mut);border:0;background:none;cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}#pvw button:hover{color:var(--tx)}#pvw button.on{background:rgba(255,255,255,.13);color:var(--tx)}
+#pvb{flex:none;display:none;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--tx);font:600 12.5px var(--font);cursor:pointer;transition:background var(--t1) var(--ease),transform var(--t1) var(--ease)}
+#pvb.on{display:inline-flex}
+#pvb:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.2)}
+#pvb:active{transform:scale(.96)}
+@media(max-width:560px){#pvh.hback #pvt{display:none}#pvh.hback #pvb{grid-area:tt;justify-self:start;width:auto}}
 @media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px;grid-template-areas:"tt nx nv" "in in go";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{display:none}}
 /* ---------- shared link view (recipient) ---------- */
 body.shared{overflow:hidden;background:#0b0a0d}
@@ -224,6 +229,7 @@ body.shared .sbtn:active{transform:scale(.97)}
 body.shared .sbtn.pri{background:var(--grad);border:0;color:#fff}
 body.shared .sbtn svg{width:14px;height:14px}
 body.shared #pvs{background:#0b0a0d}
+@media(max-width:520px){body.shared #pvfl span{display:none}body.shared #pvfl{width:34px;padding:0;justify-content:center}}
 #toast{position:fixed;bottom:112px;left:50%;transform:translateX(-50%) translateY(16px);padding:10px 19px;border-radius:30px;background:rgba(24,20,32,.96);border:1px solid rgba(76,194,241,.4);box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease);z-index:200;pointer-events:none;font-size:var(--fs-13)}
 #toast{display:flex;align-items:center;gap:8px}#toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}#toast button{padding:5px 12px;border-radius:20px;border:0;background:var(--grad);color:#fff;font:600 12px var(--sans);cursor:pointer}
 #shade{display:none}
@@ -307,7 +313,7 @@ body.shared #pvs{background:#0b0a0d}
 <input type="file" id="ffile" multiple hidden accept=".py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
-<div id="pv"><div id="pvh"><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
+<div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="toast"></div>
 <script>
 (()=>{
@@ -407,19 +413,46 @@ function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
 function dl(blob,name){if(window.AndroidBridge){const r=new FileReader();r.onload=()=>{try{window.AndroidBridge.save(name,String(r.result).split(',')[1]||'',blob.type||'application/octet-stream');toast('اتحفظ في التنزيلات: '+name)}catch(e){toast('تعذر الحفظ')}};r.readAsDataURL(blob);return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const EXT={javascript:'js',js:'js',typescript:'ts',ts:'ts',python:'py',py:'py',html:'html',css:'css',json:'json',java:'java',cpp:'cpp',c:'c',csharp:'cs',cs:'cs',php:'php',sql:'sql',dart:'dart',kotlin:'kt',swift:'swift',go:'go',rust:'rs',bash:'sh',sh:'sh',yaml:'yml',yml:'yml',markdown:'md',md:'md',jsx:'jsx',tsx:'tsx',xml:'xml',ruby:'rb'};
 /* ---------- project: preview + share ---------- */
-const PVSHIM='<script>(function(){var ok=false;try{window.localStorage.getItem("_");ok=true}catch(e){}if(!ok){var s={};var sh={getItem:function(k){return k in s?s[k]:null},setItem:function(k,v){s[k]=String(v)},removeItem:function(k){delete s[k]},clear:function(){s={}},key:function(i){var a=Object.keys(s);return i<a.length?a[i]:null}};try{Object.defineProperty(sh,"length",{get:function(){return Object.keys(s).length}})}catch(e){}try{Object.defineProperty(window,"localStorage",{value:sh,configurable:true});Object.defineProperty(window,"sessionStorage",{value:sh,configurable:true})}catch(e){}}function show(m){try{if(window.parent&&window.parent!==window)window.parent.postMessage({cm:"pverr",m:m},"*")}catch(e){}try{var d=document.createElement("div");d.setAttribute("style","position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.5 ui-monospace,monospace;padding:8px 12px;direction:ltr;text-align:left;max-height:45%;overflow:auto;white-space:pre-wrap");d.textContent="Runtime error: "+m;if(document.body){document.body.appendChild(d)}else{document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(d)})}}catch(e){}}window.addEventListener("error",function(e){show((e.message||"")+(e.lineno?" (line "+e.lineno+")":""))},true);window.addEventListener("unhandledrejection",function(e){show("Unhandled promise rejection: "+((e.reason&&e.reason.message)||e.reason))});})()<\/script>';
+const PVSHIM='<script>(function(){var ok=false;try{window.localStorage.getItem("_");ok=true}catch(e){}if(!ok){var s={};var sh={getItem:function(k){return k in s?s[k]:null},setItem:function(k,v){s[k]=String(v)},removeItem:function(k){delete s[k]},clear:function(){s={}},key:function(i){var a=Object.keys(s);return i<a.length?a[i]:null}};try{Object.defineProperty(sh,"length",{get:function(){return Object.keys(s).length}})}catch(e){}try{Object.defineProperty(window,"localStorage",{value:sh,configurable:true});Object.defineProperty(window,"sessionStorage",{value:sh,configurable:true})}catch(e){}}function show(m){try{if(window.parent&&window.parent!==window)window.parent.postMessage({cm:"pverr",m:m},"*")}catch(e){}try{var d=document.createElement("div");d.setAttribute("style","position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.5 ui-monospace,monospace;padding:8px 12px;direction:ltr;text-align:left;max-height:45%;overflow:auto;white-space:pre-wrap");d.textContent="Runtime error: "+m;if(document.body){document.body.appendChild(d)}else{document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(d)})}}catch(e){}}window.addEventListener("error",function(e){show((e.message||"")+(e.lineno?" (line "+e.lineno+")":""))},true);window.addEventListener("unhandledrejection",function(e){show("Unhandled promise rejection: "+((e.reason&&e.reason.message)||e.reason))});document.addEventListener("click",function(e){var t=e.target;while(t&&t.nodeType===1&&t.tagName!=="A"){t=t.parentNode}if(!t||t.tagName!=="A")return;var h=t.getAttribute("href")||"";if(!h||h.charAt(0)==="#"||h.slice(0,2)==="//"||/^[a-z][a-z0-9+.-]*:/i.test(h))return;e.preventDefault();try{if(window.parent&&window.parent!==window)window.parent.postMessage({cm:"pvn",h:h},"*")}catch(x){}},true);})()<\/script>';
 function injectShim(h){try{const m=h.match(/<head[^>]*>/i);if(m){const i=h.indexOf(m[0])+m[0].length;return h.slice(0,i)+PVSHIM+h.slice(i)}const m2=h.match(/<html[^>]*>/i);if(m2){const i=h.indexOf(m2[0])+m2[0].length;return h.slice(0,i)+PVSHIM+h.slice(i)}return PVSHIM+h}catch(e){return h}}
-function buildPage(files){const mp={};files.forEach(f=>{const k=f.n.split('/').pop();const cur=mp[k];if(cur==null||f.c.length>cur.length||(f.c.length===cur.length&&/<!DOCTYPE|<!doctype|<html/i.test(f.c)))mp[k]=f.c});
- const entry=files.find(f=>/(^|\/)index\.html?$/i.test(f.n))||files.find(f=>/\.html?$/i.test(f.n));if(!entry)return null;
+function pickEntry(files,name){
+ if(name){const base=String(name).split("/").pop().toLowerCase();
+  const f=files.find(x=>x.n.toLowerCase()===String(name).toLowerCase())||files.find(x=>x.n.split("/").pop().toLowerCase()===base);
+  if(f&&/\.html?$/i.test(f.n))return f}
+ return files.find(f=>/(^|\/)index\.html?$/i.test(f.n))||files.find(f=>/\.html?$/i.test(f.n));
+}
+function buildPage(files,entryName){const mp={};files.forEach(f=>{const k=f.n.split('/').pop();const cur=mp[k];if(cur==null||f.c.length>cur.length||(f.c.length===cur.length&&/<!DOCTYPE|<!doctype|<html/i.test(f.c)))mp[k]=f.c});
+ const entry=pickEntry(files,entryName);if(!entry)return null;
  let h=entry.c;
  h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(m,p)=>{const b=p.split('/').pop();return mp[b]!=null?'<style>'+mp[b]+'</style>':m});
  h=h.replace(/<script([^>]*)src=["']([^"']+\.js)["']([^>]*)>\s*<\/script>/gi,(m,a,p,b2)=>{const n=p.split('/').pop();return mp[n]!=null?'<script'+a+b2+'>'+mp[n].replace(/<\/script/gi,'<\\/script')+'<\/script>':m});
  return injectShim(h)}
 function syncPvo(){const b=$('#pvo');if(!b)return;const has=!!(state.lastFiles&&state.lastFiles.length);b.style.display=has?'':'none'}
-function openPreview(files,title){let h=buildPage(files);if(!h){toast('مفيش ملف HTML للمعاينة');return}
+let pvStack=[];
+function pvSyncBack(){const b=$('#pvb');if(!b)return;const on=pvStack.length>1;b.classList.toggle('on',on);const bar=$('#pvh');if(bar)bar.classList.toggle('hback',on)}
+function pvPaint(files,name){const f=pickEntry(files,name);if(!f)return null;let h=buildPage(files,f.n);if(!h)return null;
+ const _c=/<\/html>\s*$/i.test(h.trim());
+ if(!_c){h='<div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:10px 12px;font:600 13px/1.5 system-ui;text-align:center;direction:rtl">الرد اتقطع قبل ما الملف يخلص — اقفل المعاينة ودوس «كمّل الملف» تحت الرد.</div><div style="height:44px"></div>'+h}
+ return {h:h,n:f.n}}
+function pvNavigate(href){
+ const files=state.lastFiles||[];
+ let want=String(href||'').split('#')[0].split('?')[0].replace(/^\.\//,'');
+ if(!want||want===''){return}
+ const base=want.split('/').pop().toLowerCase();
+ const f=files.find(x=>x.n.toLowerCase()===want.toLowerCase())||files.find(x=>x.n.split('/').pop().toLowerCase()===base);
+ if(!f||!/\.html?$/i.test(f.n)){toast('الصفحة دي مش موجودة في المشروع');return}
+ if(pvStack.length&&pvStack[pvStack.length-1]===f.n)return;
+ const p=pvPaint(files,f.n);if(!p)return;
+ pvStack.push(f.n);pvSyncBack();
+ $('#pvt').textContent=f.n.split('/').pop();
+ $('#pvf').srcdoc=p.h;
+}
+$('#pvb').onclick=()=>{if(pvStack.length<2)return;pvStack.pop();const back=pvStack[pvStack.length-1];const p=pvPaint(state.lastFiles,back);if(!p)return;$('#pvt').textContent=back.split('/').pop();$('#pvf').srcdoc=p.h;pvSyncBack()};
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='pvn'||typeof d.h!=='string')return;if(!$('#pv').classList.contains('open'))return;pvNavigate(d.h)});
+function openPreview(files,title,entry){let h=buildPage(files,entry);if(!h){toast('مفيش ملف HTML للمعاينة');return}
  const _closed=/<\/html>\s*$/i.test(h.trim());
  if(!_closed){h='<div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:10px 12px;font:600 13px/1.5 system-ui;text-align:center;direction:rtl">الرد اتقطع قبل ما الملف يخلص — اقفل المعاينة ودوس «كمّل الملف» تحت الرد.</div><div style="height:44px"></div>'+h}
- state.lastFiles=files;if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
+ state.lastFiles=files;const _e=pickEntry(files,entry);pvStack=_e?[_e.n]:[];pvSyncBack();if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
  $('#pvt').textContent=title||'معاينة المشروع';$('#pvf').srcdoc=h;$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));window.open(u,'_blank')}}
 $('#pvx').onclick=()=>{$('#pv').classList.remove('open');$('#pvf').srcdoc=''};
 $('#pvo').onclick=()=>{if(!(state.lastFiles&&state.lastFiles.length)){toast('مفيش مشروع في المحادثة دي');return}const c=cur();openPreview(state.lastFiles,(c&&c.title)||'معاينة المشروع')};
