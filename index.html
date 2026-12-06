@@ -378,7 +378,7 @@ const EXT={javascript:'js',js:'js',typescript:'ts',ts:'ts',python:'py',py:'py',h
 /* ---------- project: preview + share ---------- */
 const PVSHIM='<script>(function(){var ok=false;try{window.localStorage.getItem("_");ok=true}catch(e){}if(!ok){var s={};var sh={getItem:function(k){return k in s?s[k]:null},setItem:function(k,v){s[k]=String(v)},removeItem:function(k){delete s[k]},clear:function(){s={}},key:function(i){var a=Object.keys(s);return i<a.length?a[i]:null}};try{Object.defineProperty(sh,"length",{get:function(){return Object.keys(s).length}})}catch(e){}try{Object.defineProperty(window,"localStorage",{value:sh,configurable:true});Object.defineProperty(window,"sessionStorage",{value:sh,configurable:true})}catch(e){}}function show(m){try{if(window.parent&&window.parent!==window)window.parent.postMessage({cm:"pverr",m:m},"*")}catch(e){}try{var d=document.createElement("div");d.setAttribute("style","position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.5 ui-monospace,monospace;padding:8px 12px;direction:ltr;text-align:left;max-height:45%;overflow:auto;white-space:pre-wrap");d.textContent="Runtime error: "+m;if(document.body){document.body.appendChild(d)}else{document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(d)})}}catch(e){}}window.addEventListener("error",function(e){show((e.message||"")+(e.lineno?" (line "+e.lineno+")":""))},true);window.addEventListener("unhandledrejection",function(e){show("Unhandled promise rejection: "+((e.reason&&e.reason.message)||e.reason))});})()<\/script>';
 function injectShim(h){try{const m=h.match(/<head[^>]*>/i);if(m){const i=h.indexOf(m[0])+m[0].length;return h.slice(0,i)+PVSHIM+h.slice(i)}const m2=h.match(/<html[^>]*>/i);if(m2){const i=h.indexOf(m2[0])+m2[0].length;return h.slice(0,i)+PVSHIM+h.slice(i)}return PVSHIM+h}catch(e){return h}}
-function buildPage(files){const mp={};files.forEach(f=>mp[f.n.split('/').pop()]=f.c);
+function buildPage(files){const mp={};files.forEach(f=>{const k=f.n.split('/').pop();const cur=mp[k];if(cur==null||f.c.length>cur.length||(f.c.length===cur.length&&/<!DOCTYPE|<!doctype|<html/i.test(f.c)))mp[k]=f.c});
  const entry=files.find(f=>/(^|\/)index\.html?$/i.test(f.n))||files.find(f=>/\.html?$/i.test(f.n));if(!entry)return null;
  let h=entry.c;
  h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(m,p)=>{const b=p.split('/').pop();return mp[b]!=null?'<style>'+mp[b]+'</style>':m});
@@ -626,6 +626,7 @@ function needsMore(t,fr){
  if(fenceOpen(t))return true;
  return false;
 }
+function unfinishedPage(m){try{const f=extractFiles(m.content||'').filter(x=>/\.html?$/i.test(x.n));if(!f.length)return false;const h=f.reduce((a,b)=>b.c.length>a.c.length?b:a);const c=h.c.trim();return c.length>400&&!/<\/html>\s*$/i.test(c)&&!/<\/body>/i.test(c)}catch(e){return false}}
 function shortProject(c,m){try{const f=extractFiles(m.content||'');if(!f.length||!c||!c.files||!c.files.length)return false;const prev=c.files.reduce((a,x)=>Math.max(a,x.c.length),0);const now=f.reduce((a,x)=>Math.max(a,x.c.length),0);return prev>800&&now<prev*.6}catch(e){return false}}
 async function readStream(r,m,cont,ctrl){
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',lastR=0,first=true,fr='';
@@ -730,6 +731,8 @@ async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;sta
         :'مفيش اتصال مستقر — دوس «جرّب تاني».';
    break;
   }
+  if(m.content&&m.content.trim()&&!needsMore(m.content,res.fr)&&fixes<2&&!ctrl.signal.aborted&&unfinishedPage(m)){
+   fixes++;cont=true;contMsg='الملف لسه مقطوع في النص. كمّل نفس الملف من النقطة اللي وقف عندها بالظبط لحد آخر سطر فيه، من غير أي مقدمة ومن غير ما تعيد اللي كتبته.';parts++;m.status='بيكمّل الملف الناقص…';renderLast();continue}
   if(m.content&&m.content.trim()&&!needsMore(m.content,res.fr)&&fixes<1&&shortProject(c,m)&&!ctrl.signal.aborted){
    fixes++;cont=true;contMsg='الرد ده اختصر الملفات. رجّع الملفات كاملة بنفس المحتوى السابق مع التعديل المطلوب، كل ملف في code block باسمه على سطر الـfence، ومن غير أي اختصار.';parts++;m.status='بيكمّل الملفات كاملة…';renderLast();continue}
   if(m.content&&m.content.trim()&&needsMore(m.content,res.fr)&&parts<MAX_PARTS&&!ctrl.signal.aborted){
