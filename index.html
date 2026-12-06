@@ -146,6 +146,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj .fl .fbn:hover{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
 .fcod{margin:0;padding:14px;border-radius:13px;background:#07070B;border:1px solid var(--line);font:12.5px/1.65 var(--mono);color:#D7DEEA;max-height:52vh;overflow:auto;tab-size:2}
 .fmeta{font:var(--fs-12) var(--mono);color:var(--tx2);margin:0 0 10px}
+.sflist{display:flex;flex-direction:column;gap:7px;max-height:44vh;overflow:auto;margin:0 0 4px}
+.sfrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--tx);text-align:start;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
+.sfrow:hover{background:rgba(255,255,255,.09);border-color:rgba(76,194,241,.35)}
+.sfrow .sfn{flex:1;min-width:0;font:600 12.5px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
+.sfrow .sfm{flex:none;color:var(--mut);font-size:var(--fs-11)}
+.sfrow .sfa{flex:none;color:var(--mut);font-size:15px;line-height:1}
 .proj .pb{display:flex;gap:8px;flex-wrap:wrap}
 .proj .pb button{padding:9px 15px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .proj .pb button:hover{border-color:rgba(76,194,241,.4)}
@@ -444,14 +450,45 @@ function shareName(files){
  if(b&&!/^(index|main|app|home)$/i.test(b))return b;
  return 'مشروع';
 }
+function sharedFilesModal(files){
+ const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
+  return '<button class="sfrow" data-i="'+i+'"><span class="sfn">'+esc(f.n)+'</span><span class="sfm">'+lines+' سطر · '+fmtLen(f.c.length)+'</span><span class="sfa">›</span></button>'}).join('');
+ modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملفات المشروع</h3><p class="fmeta">'+files.length+' ملف — دوس على أي ملف تشوف الكود بتاعه</p></div></div>'
+  +'<div class="mb"><div class="sflist">'+rows+'</div><div class="mrow"><button class="g" id="sfzip">تنزيل ZIP</button><button id="sfcls">إغلاق</button></div></div>');
+ const box=$('#mc');
+ box.querySelectorAll('.sfrow').forEach(b=>{b.onclick=()=>{const f=files[+b.dataset.i];if(f)showFile(f)}});
+ const z=$('#sfzip');if(z)z.onclick=()=>dl(zip(files),(shareName(files).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');
+ const c=$('#sfcls');if(c)c.onclick=closeModal;
+}
+function sharedListPage(files,nm){
+ const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
+  return '<li><button data-i="'+i+'"><span class="fn">'+esc(f.n)+'</span><span class="fm">'+lines+' سطر · '+fmtLen(f.c.length)+'</span><span class="ar">›</span></button></li>'}).join('');
+ return '<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+ +'<style>*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{background:radial-gradient(120% 90% at 50% 0%,#1b1725 0%,#0b0a0d 62%);color:#eceaf2;font:15px/1.7 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:22px 18px 40px}'
+ +'h1{font-size:19px;margin:0 0 6px;font-weight:800}p.sub{margin:0 0 20px;color:#a9a4b8;font-size:13px}'
+ +'ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}'
+ +'button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.1);color:#eceaf2;font:inherit;cursor:pointer;text-align:start;transition:background 150ms,border-color 150ms}'
+ +'button:hover{background:rgba(255,255,255,.11);border-color:rgba(76,194,241,.4)}'
+ +'.fn{flex:1;min-width:0;font:600 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+ +'.fm{flex:none;color:#8b8499;font-size:11.5px}.ar{flex:none;color:#8b8499}'
+ +'</style></head><body><h1>'+esc(nm)+'</h1><p class="sub">'+files.length+' ملف — المشروع ده مفيهوش صفحة HTML للمعاينة، فتقدر تقرا الكود أو تنزّله ZIP.</p><ul>'+rows+'</ul>'
+ +'<script>document.addEventListener("click",function(e){var b=e.target.closest("button[data-i]");if(!b)return;try{parent.postMessage({cm:"shfile",i:+b.dataset.i},"*")}catch(x){}});<\/script>'
+ +'</body></html>';
+}
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='shfile')return;const i=+d.i;if(!(i>=0))return;const f=(state.lastFiles||[])[i];if(f)showFile(f)});
 function openShared(files){
- const nm=shareName(files),n=files.length;
- openPreview(files,nm);
+ const nm=shareName(files);
+ const hasHtml=!!files.find(f=>/\.html?$/i.test(f.n));
+ if(hasHtml)openPreview(files,nm);
+ else{state.lastFiles=files;$('#pvt').textContent=nm;$('#pvf').srcdoc=sharedListPage(files,nm);$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([$('#pvf').srcdoc],{type:'text/html'}));window.open(u,'_blank')}}
  document.title=nm+' — مشروع من CodeMind';
  const bar=$('#pvh'),anchorEl=$('#pvn');
  const mk=(id,txt,cls)=>{const b=document.createElement('button');b.id=id;b.className='sbtn'+(cls?' '+cls:'');b.innerHTML=txt;bar.insertBefore(b,anchorEl);return b};
  const d=mk('pvd',SV('<path d="M12 3.5v10M8 10l4 4 4-4"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/>'),'');
  d.title='تنزيل المشروع ZIP';d.setAttribute('aria-label','تنزيل المشروع ZIP');
+ const fl=mk('pvfl',IC.file+'<span>الملفات</span>','');
+ fl.title='ملفات المشروع';fl.setAttribute('aria-label','ملفات المشروع');
+ fl.onclick=()=>sharedFilesModal(files);
  const c=document.createElement('button');c.id='pvsc';c.className='sbtn pri';c.textContent='CodeMind';c.title='افتح CodeMind';bar.appendChild(c);
  d.onclick=()=>dl(zip(files),(nm.replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');
  c.onclick=()=>{location.hash='';location.reload()};
