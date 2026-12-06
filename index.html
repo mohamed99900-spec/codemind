@@ -146,6 +146,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj .fl .fbn:hover{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
 .fcod{margin:0;padding:14px;border-radius:13px;background:#07070B;border:1px solid var(--line);font:12.5px/1.65 var(--mono);color:#D7DEEA;max-height:52vh;overflow:auto;tab-size:2}
 .fmeta{font:var(--fs-12) var(--mono);color:var(--tx2);margin:0 0 10px}
+#gks:empty{display:none}
 .sflist{display:flex;flex-direction:column;gap:7px;max-height:44vh;overflow:auto;margin:0 0 4px}
 .sfrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--tx);text-align:start;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .sfrow:hover{background:rgba(255,255,255,.09);border-color:rgba(76,194,241,.35)}
@@ -304,6 +305,7 @@ body.shared #pvs{background:#0b0a0d}
 </div>
 <input type="file" id="fimg" accept="image/*" multiple hidden>
 <input type="file" id="ffile" multiple hidden accept=".py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
+<input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
 <div id="pv"><div id="pvh"><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="toast"></div>
@@ -888,6 +890,30 @@ async function runChain(c,m,cont,ctrl,contMsg){
  }
  return{ok:false,rate:rate,auth:auth,server:server,other:other,status:lastStatus,wait:waitHint,tooLong:tooLong};
 }
+function backupAll(){
+ const o={app:'codemind',v:1,ts:new Date().toISOString(),deep:!!state.deep,chats:state.chats};
+ const nm='codemind-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ dl(new Blob([JSON.stringify(o)],{type:'application/json'}),nm);
+ toast('اتنزلت نسخة احتياطية فيها '+state.chats.length+' محادثة');
+}
+function restoreAll(file){
+ const r=new FileReader();
+ r.onload=()=>{
+  let o=null;try{o=JSON.parse(String(r.result))}catch(e){}
+  const arr=(o&&Array.isArray(o.chats))?o.chats:(Array.isArray(o)?o:null);
+  if(!arr||!arr.length){toast('الملف ده مش نسخة احتياطية من CodeMind');return}
+  const ok=arr.filter(c=>c&&typeof c==='object'&&Array.isArray(c.msgs));
+  if(!ok.length){toast('الملف مفيهوش محادثات');return}
+  const have=new Set(state.chats.map(c=>c.id));let added=0;
+  ok.forEach(c=>{if(!c.id||have.has(c.id))return;c.msgs.forEach(m=>{if(m&&m.streaming)m.streaming=false});state.chats.push(c);have.add(c.id);added++});
+  state.chats.sort((x,y)=>(y.ts||0)-(x.ts||0));
+  save();closeModal();render(true);
+  toast(added?('اترجعوا '+added+' محادثة'):'المحادثات دي موجودة عندك أصلاً');
+ };
+ r.onerror=()=>toast('مش قادر أقرا الملف');
+ r.readAsText(file);
+}
+$('#rfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)restoreAll(f)};
 function openSettings(){
  const has=!!pkey();
  const hd=`<div class="mh"><div class="mi">${IC.gear}</div><div><h3>الإعدادات</h3><p>مجاني بالكامل — من غير حدود رسائل ولا اشتراك.</p></div></div>`;
@@ -897,13 +923,17 @@ function openSettings(){
   <input class="field" id="gk" type="password" placeholder="اختياري — مفتاحك الشخصي" autocomplete="off" spellcheck="false" dir="ltr">
   <p class="devnote" id="gks">${has?'مفتاحك محفوظ على الجهاز ده.':''}</p>
   <div class="mrow"><button class="g" id="gksave">حفظ</button>${has?'<button id="gkdel">مسح مفتاحي</button>':''}<button id="gdeep">${state.deep?'الوضع العميق: شغال':'الوضع العميق: متوقف'}</button><button id="gwipe">مسح المحادثات</button><button id="gcls">إغلاق</button></div>
+  <p class="devnote" style="margin-top:16px">نسخة احتياطية: كل محادثاتك في ملف واحد تنزّله، وترجّعه على أي جهاز تاني (الموبايل أو الويب).</p>
+  <div class="mrow" style="margin-top:8px"><button id="gbk">تنزيل نسخة احتياطية</button><button id="grst">استعادة من ملف</button></div>
   <p class="devnote" style="margin-top:14px">CodeMind من صنع محمد فرج · كل بياناتك ومحادثاتك محفوظة على جهازك بس.</p>
  </div>`);
  $('#gcls').onclick=closeModal;
  $('#gksave').onclick=()=>{const v=$('#gk').value.trim();if(!v){toast('اكتب المفتاح الأول');return}LS.set('cm_groq',v);closeModal();toast('اتحفظ المفتاح')};
  if($('#gkdel'))$('#gkdel').onclick=()=>{LS.set('cm_groq','');closeModal();toast('اتمسح المفتاح')};
  $('#gdeep').onclick=e=>{state.deep=!state.deep;LS.set('cm_deep',state.deep);e.target.textContent=state.deep?'الوضع العميق: شغال':'الوضع العميق: متوقف'};
- $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات من الجهاز. متأكد؟'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);closeModal();render(true);toast('اتمسحت المحادثات')};
+ $('#gbk').onclick=()=>{if(!state.chats.length){toast('مفيش محادثات تنزّل نسخة منها');return}backupAll()};
+ $('#grst').onclick=()=>$('#rfile').click();
+ $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات من الجهاز. متأكد؟ (خد نسخة احتياطية الأول لو محتاجها)'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);closeModal();render(true);toast('اتمسحت المحادثات')};
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
  let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0,tightened=false,waited=0;
