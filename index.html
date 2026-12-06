@@ -141,6 +141,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj{margin:1em 0;padding:15px;border-radius:17px;background:linear-gradient(135deg,rgba(76,194,241,.08),rgba(139,92,246,.11));border:1px solid rgba(139,92,246,.34);box-shadow:var(--hi),0 12px 30px rgba(0,0,0,.3)}
 .proj h4{margin:0 0 5px;font-size:var(--fs-15);font-weight:700}
 .proj .fl{direction:ltr;text-align:left;font:var(--fs-12) var(--mono);color:#AAB4C8;margin:7px 0 11px;max-height:110px;overflow:auto}
+.proj .fl{display:flex;flex-direction:column;gap:3px}
+.proj .fl .fbn{display:block;width:100%;text-align:left;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid transparent;font:inherit;color:inherit;cursor:pointer;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
+.proj .fl .fbn:hover{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
+.fcod{margin:0;padding:14px;border-radius:13px;background:#07070B;border:1px solid var(--line);font:12.5px/1.65 var(--mono);color:#D7DEEA;max-height:52vh;overflow:auto;tab-size:2}
+.fmeta{font:var(--fs-12) var(--mono);color:var(--tx2);margin:0 0 10px}
 .proj .pb{display:flex;gap:8px;flex-wrap:wrap}
 .proj .pb button{padding:9px 15px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .proj .pb button:hover{border-color:rgba(76,194,241,.4)}
@@ -447,7 +452,7 @@ function attHtml(a){return `<div class="atts">${a.map(x=>`<div class="att" title
 function msgHtml(m,i,last){
  if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div></div></div>`;
  const fin=!m.streaming;let pj='';
- if(fin&&m.content){const f=filesOf(m);if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n));pj=`<div class="proj" data-i="${i}"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><div class="fl">${f.map(x=>esc(x.n)).join('<br>')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
+ if(fin&&m.content){const f=filesOf(m);if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n));pj=`<div class="proj" data-i="${i}"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner='';
  if(m.content){if(m.streaming){const sp=streamParts(m);inner='<div class="mdp">'+sp.pre+'</div><div class="mdt">'+sp.tail+'<span class="caret"></span></div>'}else inner=mdOf(m)}
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
@@ -510,10 +515,21 @@ wrap.addEventListener('click',async e=>{
  if(a==='regen')regen();
  if(a==='retry'){if(state.busy){toast('استنى الرد الحالي يخلص');return}regen();return}
  if(a==='cont'){if(state.busy){toast('استنى الرد الحالي يخلص');return}contLast();return}
- const files=m&&m.content?extractFiles(m.content):[];
+ const files=m&&m.content?filesOf(m):[];
+ if(a==='openf'){const fo=files.find(x=>x.n===b.dataset.n);if(fo)showFile(fo);return}
  if(a==='zip')dl(zip(files),(cur().title||'project').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)+'.zip');
  if(a==='prev')openPreview(files,cur().title);
  if(a==='share')doShare(files)});
+function showFile(f){
+ const lines=(f.c.match(/\n/g)||[]).length+1;
+ modal(`<div class="mh"><div class="mi">${IC.file}</div><div><h3>${esc(f.n)}</h3><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر</p></div></div>`
+ +`<div class="mb"><pre class="fcod" dir="ltr"><code>${esc(f.c)}</code></pre>`
+ +`<div class="mrow"><button class="g" id="fcp">نسخ الملف</button><button id="fdl">تنزيل الملف</button><button id="fcls">إغلاق</button></div></div>`);
+ const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls');
+ if(cpB)cpB.onclick=()=>{cp(f.c);cpB.textContent='تم ✓';setTimeout(()=>cpB.textContent='نسخ الملف',1400)};
+ if(dlB)dlB.onclick=()=>dl(new Blob([f.c],{type:'text/plain'}),f.n.split('/').pop());
+ if(clB)clB.onclick=closeModal;
+}
 async function cp(t){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}}
 $('#hq').addEventListener('input',e=>{state.q=e.target.value;renderHist()});
 $('#hq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';state.q='';renderHist();e.target.blur()}});
