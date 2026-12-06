@@ -656,19 +656,56 @@ RULES:
 - When an image's extracted text contains an error (stack trace, exception, failing line), explain the cause in Arabic in 2-4 lines first, then give the corrected complete code. Say which part of the error you relied on and what you could not read from the image.
 - When the user asks for a game, an app, a tool or any runnable thing, deliver it as a self-contained project that runs immediately: one index.html with everything inline (or index.html plus its own css/js files), no build step, no placeholders, no external libraries. The interface opens it in a live preview inside the app right away, so it must work on the first run, including keyboard and touch controls for games.`;
 const DEEP=`\nDEEP MODE is ON: first think through requirements, edge cases and architecture in a short plan; then deliver the most complete, polished, production-grade solution (error handling, validation, accessibility, responsive UI, comments where non-obvious); then add a brief self-review listing risks and how to test it.`;
-function ctxMsgs(c,extra){const lim=60000;let out=[],tot=0;for(let i=c.msgs.length-1;i>=0;i--){const m=c.msgs[i];if(m.streaming||(m.role==='assistant'&&!m.content))continue;let t=m.api||m.content;if(t.length>lim)t=t.slice(0,lim);if(tot+t.length>lim&&out.length)break;tot+=t.length;out.unshift({role:m.role==='user'?'user':'assistant',content:t})}
+const CTXTOTAL=15200;          // المحرك المجاني بيرفض أي طلب أكبر من 16,000 حرف (شامل رسالة النظام)
+let ctxTight=1;                // بيتقلّل لو الخدمة رفضت الحجم، فالأساس بيصغر لوحده
+function contTail(s,budget){   // ذيل الرد اللي بنبعته وقت التكميل بدل الرد كله
+ const W=Math.max(1200,budget);if(s.length<=W)return s;
+ const cut=s.length-W,before=s.slice(0,cut);
+ let pre='';if(((before.match(/```/g)||[]).length)%2===1){const m=before.match(/```[^\n]*\n/g);pre=(m&&m[m.length-1])||'```\n'}
+ return pre+s.slice(cut);
+}
+function fitMsgs(list,budget){
+ let out=[],tot=0;
+ for(let i=list.length-1;i>=0;i--){const m=list[i],t=m.content||'';
+  if(tot+t.length<=budget){tot+=t.length;out.unshift({role:m.role,content:t});continue}
+  if(!out.length){const room=Math.max(600,budget);out.unshift({role:m.role,content:m.role==='user'?t.slice(0,room):t.slice(t.length-room)})}
+  break}
  while(out.length&&out[0].role!=='user')out.shift();
- const full=[{role:'system',content:SYS+(state.deep?DEEP:'')},...out,...(extra||[])];
- const files=(c&&c.files)||[];
- if(files.length&&!extra){
-  const proj=files.map(f=>'```'+langOf(f.n)+' '+f.n+'\n'+f.c+'\n```').join('\n\n');
+ return out}
+function projText(files,budget){
+ const sorted=[...files].sort((a,b)=>b.c.length-a.c.length);let out=[],tot=0,cut=false;
+ for(const f of sorted){const blk='```'+langOf(f.n)+' '+f.n+'\n'+f.c+'\n```\n\n';
+  if(tot+blk.length<=budget){out.push(blk);tot+=blk.length;continue}
+  const room=budget-tot-80;
+  if(room>800){out.push('```'+langOf(f.n)+' '+f.n+'\n'+f.c.slice(0,room)+'\n```\n\n')}
+  cut=true;break}
+ return {txt:out.join(''),cut}}
+function ctxMsgs(c,extra){
+ const sys={role:'system',content:SYS+(state.deep?DEEP:'')};
+ const budget=Math.floor((CTXTOTAL-sys.content.length)*ctxTight);
+ if(extra){
   const lastU=[...c.msgs].reverse().find(m=>m.role==='user'&&!m.streaming&&(m.content||m.api));
-  const req=lastU?(lastU.api||lastU.content):'';
-  const compact=[{role:'system',content:SYS+(state.deep?DEEP:'')},
-   {role:'user',content:'ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n'+proj+'\n\nالطلب الجديد: '+req+'\n\nرجّع المشروع كامل بعد التعديل: كل ملف في code block مستقل باسمه على سطر الـfence (زي ```html index.html)، ومن غير أي اختصار أو «باقي الكود زي ما هو». حجم أكبر ملف عندك دلوقتي '+files.reduce((a,x)=>Math.max(a,x.c.length),0)+' حرف — لازم ترجّعه بنفس الحجم أو أكبر.'}];
-  const cLen=JSON.stringify(compact).length,fLen=JSON.stringify(full).length;
-  if(proj.length<=42000&&cLen<fLen*.85)return compact;
- }
+  const u={role:'user',content:(lastU?(lastU.api||lastU.content):'').slice(0,2000)};
+  const part=extra[0]&&extra[0].content||'';
+  const room=budget-u.content.length-650;
+  const trimmed=part.length>room;
+  const ex=[{role:'assistant',content:trimmed?contTail(part,room):part},
+   {role:'user',content:(extra[1]&&extra[1].content||'')+(trimmed?' (الملف بقى طويل على حد المحرك المجاني فمبعتّلك آخر جزء منه بس: كمّل من آخر سطر بالظبط كأن اللي قبله موجود — ممنوع تبدأ الملف من الأول وممنوع تقول إنه مقطوع.)':'')}];
+  return [sys,u,...ex]}
+ const hist=fitMsgs(c.msgs.filter(m=>!m.streaming&&!(m.role==='assistant'&&!m.content)).map(m=>({role:m.role==='user'?'user':'assistant',content:m.api||m.content})),budget);
+ const full=[sys,...hist];
+ const files=(c&&c.files)||[];
+ if(files.length){
+  const lastU=[...c.msgs].reverse().find(m=>m.role==='user'&&!m.streaming&&(m.content||m.api));
+  const req=(lastU?(lastU.api||lastU.content):'').slice(0,2500);
+  const biggest=files.reduce((a,x)=>Math.max(a,x.c.length),0);
+  const head='ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n';
+  const tail='\n\nالطلب الجديد: '+req+'\n\nرجّع المشروع كامل بعد التعديل: كل ملف في code block مستقل باسمه على سطر الـfence (زي ```html index.html)، ومن غير أي اختصار أو «باقي الكود زي ما هو». حجم أكبر ملف عندك دلوقتي '+biggest+' حرف — لازم ترجّعه بنفس الحجم أو أكبر.';
+  const pt=projText(files,Math.max(1500,budget-head.length-tail.length-420));
+  if(pt.txt){
+   const note=pt.cut?'\n\n(بعض الملفات مقطوعة عند آخر جزء بس بسبب حد طول المحرك المجاني — عدّل اللي شايفه ورجّع الملف كامل.)':'';
+   const compact=[sys,{role:'user',content:head+pt.txt+note+tail}];
+   if(JSON.stringify(compact).length<=CTXTOTAL)return compact}}
  return full}
 const sleep=(ms,sig)=>new Promise((res,rej)=>{const t=setTimeout(res,ms);sig.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('a','AbortError'))})});
 const CHAIN=[
@@ -714,7 +751,7 @@ async function readStream(r,m,cont,ctrl){
 async function runChain(c,m,cont,ctrl,contMsg){
  const key=gkey(),extra=cont?[{role:'assistant',content:m.content},{role:'user',content:contMsg||CONT}]:null;
  const mt=state.deep?8192:4096;
- let rate=0,auth=0,server=0,other=0,lastStatus=0,waitHint=0;
+ let rate=0,auth=0,server=0,other=0,lastStatus=0,waitHint=0,tooLong=false;
  for(const step of CHAIN){
   if(step.k==='groq'&&!key)continue;
   if(DEAD.has(step.k+':'+step.m))continue;
@@ -741,6 +778,7 @@ async function runChain(c,m,cont,ctrl,contMsg){
    let tx='';try{tx=await r.text()}catch(e){}
    lastStatus=r.status;
    if(r.status===404||/NOT_FOUND|isn't on the Classic API/i.test(tx)){DEAD.add(step.k+':'+step.m);other++;continue}
+   if(r.status===413||/PAYLOAD_TOO_LARGE|too long for the free/i.test(tx)){tooLong=true;ctxTight=Math.max(.5,ctxTight*.7);other++;continue}
    if(r.status===429||r.status===402||/rate|limit|credits|Retry after/i.test(tx)){rate++;const mm=tx.match(/[Rr]etry after (\d+)/);if(mm&&+mm[1]>0&&+mm[1]<=120)waitHint=Math.max(waitHint,+mm[1])}
    else if(r.status===401||r.status===403)auth++;
    else if(r.status>=500)server++;
@@ -761,7 +799,7 @@ async function runChain(c,m,cont,ctrl,contMsg){
   if(m.content&&m.content.trim())return{ok:true,fr};
   other++;
  }
- return{ok:false,rate:rate,auth:auth,server:server,other:other,status:lastStatus,wait:waitHint};
+ return{ok:false,rate:rate,auth:auth,server:server,other:other,status:lastStatus,wait:waitHint,tooLong:tooLong};
 }
 function openSettings(){
  const has=!!pkey();
@@ -781,7 +819,7 @@ function openSettings(){
  $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات من الجهاز. متأكد؟'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);closeModal();render(true);toast('اتمسحت المحادثات')};
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
- let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0;
+ let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0,tightened=false;
  const t0=performance.now();
  const tick=setInterval(()=>{if(!m.content){const s=Math.round((performance.now()-t0)/1000);m.status='بيفكر… ('+s+'ث)'+(s>=8?' — الخدمة المجانية بطيئة دلوقتي':'');renderLast()}},1000);
  try{while(true){
@@ -795,8 +833,10 @@ async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;sta
     if(d)await sleep(d,ctrl.signal);
     m.err='';m.errWait=false;continue;
    }
+   if(res.tooLong&&!tightened&&!ctrl.signal.aborted){tightened=true;m.status='بصغّر السياق وأحاول تاني…';m.err='';renderLast();continue}
    m.retryable=true;
-   m.err=res.rate?'الخدمة المجانية مزحومة دلوقتي — دوس «جرّب تاني» وأنا أبدأ على طول.'
+   m.err=res.tooLong?'الطلب أطول من حد المحرك المجاني (16 ألف حرف) — قصّر الطلب أو ابدأ محادثة جديدة، وأنا هجرب تاني بمقاس أصغر.'
+        :res.rate?'الخدمة المجانية مزحومة دلوقتي — دوس «جرّب تاني» وأنا أبدأ على طول.'
         :res.auth?'المفتاح مش شغال. شيله من الإعدادات وأنا هكمل بالمحرك المجاني.'
         :res.server?'الخدمة وقعت مؤقتاً ('+res.status+'). جرّب تاني بعد لحظات.'
         :'مفيش اتصال مستقر — دوس «جرّب تاني».';
