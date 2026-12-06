@@ -605,7 +605,7 @@ function ctxMsgs(c,extra){const lim=60000;let out=[],tot=0;for(let i=c.msgs.leng
   const lastU=[...c.msgs].reverse().find(m=>m.role==='user'&&!m.streaming&&(m.content||m.api));
   const req=lastU?(lastU.api||lastU.content):'';
   const compact=[{role:'system',content:SYS+(state.deep?DEEP:'')},
-   {role:'user',content:'ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n'+proj+'\n\nالطلب الجديد: '+req+'\n\nرجّع المشروع كامل بعد التعديل: كل ملف في code block مستقل باسمه على سطر الـfence (زي ```html index.html)، ومن غير أي اختصار أو «باقي الكود زي ما هو».'}];
+   {role:'user',content:'ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n'+proj+'\n\nالطلب الجديد: '+req+'\n\nرجّع المشروع كامل بعد التعديل: كل ملف في code block مستقل باسمه على سطر الـfence (زي ```html index.html)، ومن غير أي اختصار أو «باقي الكود زي ما هو». حجم أكبر ملف عندك دلوقتي '+files.reduce((a,x)=>Math.max(a,x.c.length),0)+' حرف — لازم ترجّعه بنفس الحجم أو أكبر.'}];
   const cLen=JSON.stringify(compact).length,fLen=JSON.stringify(full).length;
   if(proj.length<=42000&&cLen<fLen*.85)return compact;
  }
@@ -626,6 +626,7 @@ function needsMore(t,fr){
  if(fenceOpen(t))return true;
  return false;
 }
+function shortProject(c,m){try{const f=extractFiles(m.content||'');if(!f.length||!c||!c.files||!c.files.length)return false;const prev=c.files.reduce((a,x)=>Math.max(a,x.c.length),0);const now=f.reduce((a,x)=>Math.max(a,x.c.length),0);return prev>800&&now<prev*.6}catch(e){return false}}
 async function readStream(r,m,cont,ctrl){
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',lastR=0,first=true,fr='';
  m.status='بيفكر…';renderLast();
@@ -638,8 +639,8 @@ async function readStream(r,m,cont,ctrl){
   const now=performance.now();if(now-lastR>70){lastR=now;renderLast()}}
  return fr;
 }
-async function runChain(c,m,cont,ctrl){
- const key=gkey(),extra=cont?[{role:'assistant',content:m.content},{role:'user',content:CONT}]:null;
+async function runChain(c,m,cont,ctrl,contMsg){
+ const key=gkey(),extra=cont?[{role:'assistant',content:m.content},{role:'user',content:contMsg||CONT}]:null;
  const mt=state.deep?8192:4096;
  let rate=0,auth=0,server=0,other=0,lastStatus=0,waitHint=0;
  for(const step of CHAIN){
@@ -701,11 +702,11 @@ function openSettings(){
  $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات من الجهاز. متأكد؟'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);closeModal();render(true);toast('اتمسحت المحادثات')};
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
- let parts=1,cont=false,waits=0,stall=0,prev=0;
+ let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0;
  const t0=performance.now();
  const tick=setInterval(()=>{if(!m.content){const s=Math.round((performance.now()-t0)/1000);m.status='بيفكر… ('+s+'ث)'+(s>=8?' — الخدمة المجانية بطيئة دلوقتي':'');renderLast()}},1000);
  try{while(true){
-  const res=await runChain(c,m,cont,ctrl);
+  const res=await runChain(c,m,cont,ctrl,contMsg);
   if(res.abort)throw new DOMException('a','AbortError');
   if(!res.ok){
    if(res.rate&&waits<7){
@@ -722,6 +723,8 @@ async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;sta
         :'مفيش اتصال مستقر — دوس «جرّب تاني».';
    break;
   }
+  if(m.content&&m.content.trim()&&!needsMore(m.content,res.fr)&&fixes<1&&shortProject(c,m)&&!ctrl.signal.aborted){
+   fixes++;cont=true;contMsg='الرد ده اختصر الملفات. رجّع الملفات كاملة بنفس المحتوى السابق مع التعديل المطلوب، كل ملف في code block باسمه على سطر الـfence، ومن غير أي اختصار.';parts++;m.status='بيكمّل الملفات كاملة…';renderLast();continue}
   if(m.content&&m.content.trim()&&needsMore(m.content,res.fr)&&parts<MAX_PARTS&&!ctrl.signal.aborted){
    if(m.content.length-prev<40){stall++;if(stall>=2)break}else stall=0;
    prev=m.content.length;
