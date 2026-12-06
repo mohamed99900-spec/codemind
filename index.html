@@ -387,7 +387,7 @@ function buildPage(files){const mp={};files.forEach(f=>{const k=f.n.split('/').p
 function syncPvo(){const b=$('#pvo');if(!b)return;const has=!!(state.lastFiles&&state.lastFiles.length);b.style.display=has?'':'none'}
 function openPreview(files,title){let h=buildPage(files);if(!h){toast('مفيش ملف HTML للمعاينة');return}
  const _closed=/<\/html>\s*$/i.test(h.trim());
- if(!_closed){h='<div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:10px 12px;font:600 13px/1.5 system-ui;text-align:center;direction:rtl">الرد اتقطع قبل ما الملف يخلص — اكتب «كمّل» وأنا أكمل من نفس المكان.</div><div style="height:44px"></div>'+h}
+ if(!_closed){h='<div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:10px 12px;font:600 13px/1.5 system-ui;text-align:center;direction:rtl">الرد اتقطع قبل ما الملف يخلص — اقفل المعاينة ودوس «كمّل الملف» تحت الرد.</div><div style="height:44px"></div>'+h}
  state.lastFiles=files;if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
  $('#pvt').textContent=title||'معاينة المشروع';$('#pvf').srcdoc=h;$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));window.open(u,'_blank')}}
 $('#pvx').onclick=()=>{$('#pv').classList.remove('open');$('#pvf').srcdoc=''};
@@ -445,7 +445,8 @@ function msgHtml(m,i,last){
  let inner=m.content?md(m.content)+(m.streaming?'<span class="caret"></span>':''):'';
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
  if(m.err)inner+=`<div class="note ${m.errWait?'wait':''}">${esc(m.err)}${(!m.errWait&&m.retryable)?' <button class="g" data-a="retry" style="margin-inline-start:8px;padding:5px 12px;font-size:12px">جرّب تاني</button>':''}</div>`;
- const acts=fin?`<div class="acts"><button data-a="cpm">نسخ الرد</button>${last?'<button data-a="regen">↻ إعادة توليد</button>':''}</div>`:'';
+ const cut=fin&&last&&m.content&&(fenceOpen(m.content)||unfinishedPage(m));
+ const acts=fin?`<div class="acts"><button data-a="cpm">نسخ الرد</button>${cut?'<button class="g" data-a="cont">كمّل الملف</button>':''}${last?'<button data-a="regen">↻ إعادة توليد</button>':''}</div>`:'';
  return `<div class="msg ai" data-i="${i}"><div class="av">CM</div><div class="body"><div class="md">${inner}</div>${pj}${acts}</div></div>`}
 function fitBottom(){const d=document.getElementById('dock'),w=document.querySelector('.wrap');if(d&&w)w.style.paddingBottom=(d.offsetHeight+30)+'px'}
 window.addEventListener('resize',()=>setTimeout(fitBottom,60));
@@ -472,6 +473,7 @@ wrap.addEventListener('click',async e=>{
  if(a==='cpm'){cp(m.content);toast('تم النسخ')}
  if(a==='regen')regen();
  if(a==='retry'){if(state.busy){toast('استنى الرد الحالي يخلص');return}regen();return}
+ if(a==='cont'){if(state.busy){toast('استنى الرد الحالي يخلص');return}contLast();return}
  const files=m&&m.content?extractFiles(m.content):[];
  if(a==='zip')dl(zip(files),(cur().title||'project').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)+'.zip');
  if(a==='prev')openPreview(files,cur().title);
@@ -762,6 +764,15 @@ async function onSend(){if(state.busy){stopGen();return}
  state.chats=[c,...state.chats.filter(x=>x!==c)];
  inp.value='';autoGrow();state.atts=[];renderAtts();
  const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);save();render(true);stream(c,am)}
+async function contLast(){const c=cur();if(!c)return;const m=c.msgs[c.msgs.length-1];
+ if(!m||m.role!=='assistant'||!m.content)return;
+ const ctrl=new AbortController();state.abort=ctrl;state.busy=true;m.streaming=true;m.err='';m.retryable=false;render(true);setBtn();
+ try{const res=await runChain(c,m,true,ctrl,CONT);
+  if(res.abort)throw new DOMException('a','AbortError');
+  if(!res.ok){m.err='الخدمة مشغولة دلوقتي — دوس «كمّل الملف» تاني.';m.retryable=true}
+ }catch(e){if(e.name!=='AbortError')m.err='حصل خطأ غير متوقع: '+e.message}
+ m.streaming=false;state.busy=false;state.abort=null;save();render();
+ try{autoOpenProject(c,m)}catch(e){}}
 function regen(){if(state.busy)return;const c=cur();if(!c)return;
  const l=c.msgs[c.msgs.length-1];if(l&&l.role==='assistant')c.msgs.pop();const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);render(true);stream(c,am)}
 /* ---------- icons ---------- */
