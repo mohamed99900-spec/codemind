@@ -264,7 +264,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 </aside>
 <div id="shade"></div>
 <section id="main">
- <div id="top"><button class="ib" id="tg" title="القائمة">☰</button><div id="ttl">محادثة جديدة</div></div>
+ <div id="top"><button class="ib" id="tg" title="القائمة">☰</button><button class="ib" id="pvo" title="فتح معاينة المشروع" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></button><div id="ttl">محادثة جديدة</div></div>
  <div id="chat"><div class="wrap" id="wrap"></div></div>
  <div id="dock"><div id="box">
   <div class="atts" id="atts"></div>
@@ -384,12 +384,14 @@ function buildPage(files){const mp={};files.forEach(f=>{const k=f.n.split('/').p
  h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(m,p)=>{const b=p.split('/').pop();return mp[b]!=null?'<style>'+mp[b]+'</style>':m});
  h=h.replace(/<script([^>]*)src=["']([^"']+\.js)["']([^>]*)>\s*<\/script>/gi,(m,a,p,b2)=>{const n=p.split('/').pop();return mp[n]!=null?'<script'+a+b2+'>'+mp[n].replace(/<\/script/gi,'<\\/script')+'<\/script>':m});
  return injectShim(h)}
+function syncPvo(){const b=$('#pvo');if(!b)return;const has=!!(state.lastFiles&&state.lastFiles.length);b.style.display=has?'':'none'}
 function openPreview(files,title){let h=buildPage(files);if(!h){toast('مفيش ملف HTML للمعاينة');return}
  const _closed=/<\/html>\s*$/i.test(h.trim());
  if(!_closed){h='<div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:10px 12px;font:600 13px/1.5 system-ui;text-align:center;direction:rtl">الرد اتقطع قبل ما الملف يخلص — اكتب «كمّل» وأنا أكمل من نفس المكان.</div><div style="height:44px"></div>'+h}
  state.lastFiles=files;if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
  $('#pvt').textContent=title||'معاينة المشروع';$('#pvf').srcdoc=h;$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));window.open(u,'_blank')}}
 $('#pvx').onclick=()=>{$('#pv').classList.remove('open');$('#pvf').srcdoc=''};
+$('#pvo').onclick=()=>{if(!(state.lastFiles&&state.lastFiles.length)){toast('مفيش مشروع في المحادثة دي');return}const c=cur();openPreview(state.lastFiles,(c&&c.title)||'معاينة المشروع')};
 $('#pvw').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;[...$('#pvw').children].forEach(x=>x.classList.toggle('on',x===b));const f=$('#pvf'),s=$('#pvs');if(w==='auto'){s.classList.remove('fixed');f.style.width='100%';f.style.maxWidth=''}else{s.classList.add('fixed');f.style.width=w+'px';f.style.maxWidth='100%'}});
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='pverr'||typeof d.m!=='string')return;
  if(!$('#pv').classList.contains('open'))return;
@@ -459,7 +461,7 @@ function renderHist(){$('#hist').innerHTML=state.chats.map(c=>`<div class="hi ${
 function setBtn(){const b=$('#send');b.classList.toggle('stop',state.busy);b.textContent=state.busy?'■':'➤';b.title=state.busy?'إيقاف التوليد':'إرسال'}
 /* ---------- events ---------- */
 $('#hist').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){if(state.busy)return;state.chats=state.chats.filter(c=>c.id!==d.dataset.del);if(state.cur===d.dataset.del)state.cur=null;save();render(true);return}
- const h=e.target.closest('.hi');if(h&&!state.busy){state.cur=h.dataset.id;const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
+ const h=e.target.closest('.hi');if(h&&!state.busy){state.cur=h.dataset.id;const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
 wrap.addEventListener('click',async e=>{
  const s=e.target.closest('[data-s]');if(s){$('#in').value=SUGG[+s.dataset.s][2];autoGrow();$('#in').focus();return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -476,7 +478,7 @@ wrap.addEventListener('click',async e=>{
  if(a==='share')doShare(files)});
 async function cp(t){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}}
 $('#tg').onclick=()=>$('#app').classList.toggle('collapsed');$('#shade').onclick=()=>$('#app').classList.add('collapsed');
-$('#newc').onclick=()=>{if(state.busy)return;state.cur=null;render(true);$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
+$('#newc').onclick=()=>{if(state.busy)return;state.cur=null;state.lastFiles=[];syncPvo();render(true);$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
 $('#setb').onclick=openSettings;
 $('#toolb').onclick=()=>$('#tools').classList.toggle('open');
 $('#tools').innerHTML=TOOLS.map((t,i)=>`<button data-t="${i}">${t[0]}</button>`).join('');
@@ -563,7 +565,7 @@ function autoOpenProject(c,m){
  const f=extractFiles(m.content||'');
  if(!f.length)return;
  if(!f.some(x=>/\.html?$/i.test(x.n)))return;
- state.lastFiles=f;c.files=f;save();
+ state.lastFiles=f;c.files=f;save();syncPvo();
  openPreview(f,'مشروعك — شغال دلوقتي');
 }
 function langOf(n){const e=(n.split('.').pop()||'').toLowerCase();
