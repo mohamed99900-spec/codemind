@@ -563,7 +563,8 @@ function imgInfo(img){const W=img.naturalWidth,H=img.naturalHeight,c=document.cr
  const gx=6,gy=4,grid=[];for(let r=0;r<gy;r++){const row=[];for(let q=0;q<gx;q++){let R=0,G=0,B=0,n=0;const x0=Math.floor(q*c.width/gx),x1=Math.floor((q+1)*c.width/gx),y0=Math.floor(r*c.height/gy),y1=Math.floor((r+1)*c.height/gy);for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++){const i=(yy*c.width+xx)*4;R+=d[i];G+=d[i+1];B+=d[i+2];n++}n=n||1;row.push('#'+[R,G,B].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join(''))}grid.push(row.join(' '))}
  return {W,H,pal,grid}}
 async function ocr(img,att){try{if(!window.Tesseract){if(window.CM_APK&&window.CM_TESS)await loadScript(window.CM_TESS+'tesseract.min.js');else await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js')}
- const c=document.createElement('canvas'),s=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ const k=img.naturalWidth<900?2:1;
+ const c=document.createElement('canvas'),s=Math.min(k,2400/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);const cg=c.getContext('2d');cg.imageSmoothingEnabled=true;cg.drawImage(img,0,0,c.width,c.height);
  const opt={logger:m=>{if(m.status&&att)att.status=m.status+' '+Math.round((m.progress||0)*100)+'%'}};
  if(window.CM_APK&&window.CM_TESS)Object.assign(opt,{workerPath:window.CM_TESS+'worker.min.js',corePath:window.CM_TESS,langPath:window.CM_TESS+'lang',gzip:false,workerBlobURL:false});
  const r=await Tesseract.recognize(c,'ara+eng',opt);
@@ -574,14 +575,14 @@ async function addFiles(fs){for(const f of fs){if(state.atts.length>=maxFiles())
  try{
   if(f.type.startsWith('image/')){a.kind='image';const url=await readURL(f);const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
    const t=document.createElement('canvas');t.width=t.height=64;const s=Math.max(64/img.naturalWidth,64/img.naturalHeight);t.getContext('2d').drawImage(img,(64-img.naturalWidth*s)/2,(64-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s);a.thumb=t.toDataURL('image/jpeg',.6);
-   const info=imgInfo(img);a.info=info;a.status='قراءة النص من الصورة…';renderAtts();a.ocr=await ocr(img,a)}
+   const info=imgInfo(img);a.info=info;a.status='قراءة النص من الصورة…';renderAtts();a.ocr=await ocr(img,a);if(!a.ocr||!a.ocr.trim()){a.noText=true;toast('مقدرتش أقرأ نص واضح في الصورة — ابعتها أوضح أو الصق الكود كنص')}}
   else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){a.status='قراءة PDF…';renderAtts();const t=await pdfText(f);a.full=t;a.text=t}
   else{let t=await readText(f);if(/\u0000/.test(t.slice(0,2000)))throw new Error('binary');if(t.length>6e6){t=t.slice(0,6e6);a.cut=true}a.full=t;a.text=t}
  }catch(e){a.err=true;toast('تعذّر قراءة '+a.name)}
  a.busy=false;renderAtts()}}
 function midCut(n,max){n=String(n||'');if(n.length<=max)return n;const dot=n.lastIndexOf('.');const ext=(dot>0&&n.length-dot<=6)?n.slice(dot):'';const keep=Math.max(6,max-ext.length-1);const head=Math.ceil(keep*.6),tail=keep-head;const base=n.slice(0,n.length-ext.length);return base.slice(0,head)+'…'+base.slice(base.length-tail)+ext}
 function renderAtts(){$('#atts').innerHTML=state.atts.map(a=>{
- const meta=a.busy?esc(a.status||'…'):a.err?'⚠':(a.full&&a.full.length>999?'· '+fmtLen(a.full.length):'');
+ const meta=a.busy?esc(a.status||'…'):a.err?'⚠':a.noText?'بدون نص':(a.full&&a.full.length>999?'· '+fmtLen(a.full.length):'');
  return `<div class="att" title="${esc(a.name)}">${a.thumb?`<img src="${a.thumb}" alt="">`:`<span class="fi">${IC.file}</span>`}<span class="an">${esc(midCut(a.name,24))}</span>${meta?`<span class="am">${meta}</span>`:''}<i class="ax" data-r="${a.id}">✕</i></div>`}).join('');$('#atts').style.marginBottom=state.atts.length?'6px':'0'}
 $('#atts').onclick=e=>{const r=e.target.closest('[data-r]');if(r){state.atts=state.atts.filter(a=>a.id!==r.dataset.r);renderAtts()}};
 const CHUNK=1500,CH_OVER=200,BIG=26000,FULLMAX=60000;
@@ -610,7 +611,8 @@ function detectErr(txt){if(!txt)return [];
  return out.slice(0,12)}
 function attToApi(a,q){
  if(a.kind==='image'){const i=a.info||{};const errs=detectErr(a.ocr);
-  return `\n\n[صورة مرفقة: ${a.name} — ${i.W}x${i.H}px]\nالنموذج لا يرى البكسلات مباشرة؛ ده تحليل مستخرج من الصورة:\n- ألوان سائدة: ${(i.pal||[]).join(', ')}\n- شبكة ألوان تقريبية (6 أعمدة × 4 صفوف):\n${(i.grid||[]).join('\n')}\n- النص المقروء (OCR) مع موقعه التقريبي:\n${a.ocr||'(مفيش نص مقروء)'}${errs.length?'\n- سطور فيها أخطاء على الأرجح:\n'+errs.join('\n'):''}\n[نهاية تحليل الصورة]`}
+  return `\n\n[صورة مرفقة: ${a.name} — ${i.W}x${i.H}px]\nالنموذج لا يرى البكسلات مباشرة؛ ده تحليل مستخرج من الصورة:\n- ألوان سائدة: ${(i.pal||[]).join(', ')}\n- شبكة ألوان تقريبية (6 أعمدة × 4 صفوف):\n${(i.grid||[]).join('\n')}\n- النص المقروء (OCR) مع موقعه التقريبي:\n${a.ocr||'(مفيش نص مقروء)'}
+- تنبيه مهم: النص ده مستخرج آليًا (OCR) من صورة، فممكن رموز زي { } ( ) ; : = تكون اتقرأت غلط (+ أو 1 أو l أو |). لو الكود شكله ناقص أو غريب، افهم المقصود من السياق واكتب النسخة الصح كاملة بدل ما تعلّق على الخطأ.${errs.length?'\n- سطور فيها أخطاء على الأرجح:\n'+errs.join('\n'):''}\n[نهاية تحليل الصورة]`}
  const full=a.full||a.text||'';
  if(full.length<=BIG)return `\n\n[ملف مرفق: ${a.name} — ${full.length} حرف]\n\`\`\`\n${full.slice(0,FULLMAX)}\n\`\`\``;
  const pick=pickChunks(full,q,8);
