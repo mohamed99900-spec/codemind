@@ -457,7 +457,7 @@ function renderHist(){$('#hist').innerHTML=state.chats.map(c=>`<div class="hi ${
 function setBtn(){const b=$('#send');b.classList.toggle('stop',state.busy);b.textContent=state.busy?'■':'➤';b.title=state.busy?'إيقاف التوليد':'إرسال'}
 /* ---------- events ---------- */
 $('#hist').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){if(state.busy)return;state.chats=state.chats.filter(c=>c.id!==d.dataset.del);if(state.cur===d.dataset.del)state.cur=null;save();render(true);return}
- const h=e.target.closest('.hi');if(h&&!state.busy){state.cur=h.dataset.id;render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
+ const h=e.target.closest('.hi');if(h&&!state.busy){state.cur=h.dataset.id;const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
 wrap.addEventListener('click',async e=>{
  const s=e.target.closest('[data-s]');if(s){$('#in').value=SUGG[+s.dataset.s][2];autoGrow();$('#in').focus();return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -561,7 +561,7 @@ function autoOpenProject(c,m){
  const f=extractFiles(m.content||'');
  if(!f.length)return;
  if(!f.some(x=>/\.html?$/i.test(x.n)))return;
- state.lastFiles=f;
+ state.lastFiles=f;c.files=f;save();
  openPreview(f,'مشروعك — شغال دلوقتي');
 }
 function langOf(n){const e=(n.split('.').pop()||'').toLowerCase();
@@ -597,7 +597,19 @@ RULES:
 - When the user asks for a game, an app, a tool or any runnable thing, deliver it as a self-contained project that runs immediately: one index.html with everything inline (or index.html plus its own css/js files), no build step, no placeholders, no external libraries. The interface opens it in a live preview inside the app right away, so it must work on the first run, including keyboard and touch controls for games.`;
 const DEEP=`\nDEEP MODE is ON: first think through requirements, edge cases and architecture in a short plan; then deliver the most complete, polished, production-grade solution (error handling, validation, accessibility, responsive UI, comments where non-obvious); then add a brief self-review listing risks and how to test it.`;
 function ctxMsgs(c,extra){const lim=60000;let out=[],tot=0;for(let i=c.msgs.length-1;i>=0;i--){const m=c.msgs[i];if(m.streaming||(m.role==='assistant'&&!m.content))continue;let t=m.api||m.content;if(t.length>lim)t=t.slice(0,lim);if(tot+t.length>lim&&out.length)break;tot+=t.length;out.unshift({role:m.role==='user'?'user':'assistant',content:t})}
- while(out.length&&out[0].role!=='user')out.shift();return [{role:'system',content:SYS+(state.deep?DEEP:'')},...out,...(extra||[])]}
+ while(out.length&&out[0].role!=='user')out.shift();
+ const full=[{role:'system',content:SYS+(state.deep?DEEP:'')},...out,...(extra||[])];
+ const files=(c&&c.files)||[];
+ if(files.length&&!extra){
+  const proj=files.map(f=>'```'+langOf(f.n)+' '+f.n+'\n'+f.c+'\n```').join('\n\n');
+  const lastU=[...c.msgs].reverse().find(m=>m.role==='user'&&!m.streaming&&(m.content||m.api));
+  const req=lastU?(lastU.api||lastU.content):'';
+  const compact=[{role:'system',content:SYS+(state.deep?DEEP:'')},
+   {role:'user',content:'ده المشروع الحالي اللي شغالين عليه دلوقتي (ده آخر إصدار، اعتبره الكود الوحيد الصحيح):\n\n'+proj+'\n\nالطلب الجديد: '+req}];
+  const cLen=JSON.stringify(compact).length,fLen=JSON.stringify(full).length;
+  if(proj.length<=42000&&cLen<fLen*.85)return compact;
+ }
+ return full}
 const sleep=(ms,sig)=>new Promise((res,rej)=>{const t=setTimeout(res,ms);sig.addEventListener('abort',()=>{clearTimeout(t);rej(new DOMException('a','AbortError'))})});
 const CHAIN=[
  {k:'groq',m:'openai/gpt-oss-120b'},
