@@ -440,7 +440,7 @@ function msgHtml(m,i,last){
  if(fin&&m.content){const f=extractFiles(m.content);if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n));pj=`<div class="proj" data-i="${i}"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><div class="fl">${f.map(x=>esc(x.n)).join('<br>')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner=m.content?md(m.content)+(m.streaming?'<span class="caret"></span>':''):'';
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
- if(m.err)inner+=`<div class="note ${m.errWait?'wait':''}">${esc(m.err)}</div>`;
+ if(m.err)inner+=`<div class="note ${m.errWait?'wait':''}">${esc(m.err)}${(!m.errWait&&m.retryable)?' <button class="g" data-a="retry" style="margin-inline-start:8px;padding:5px 12px;font-size:12px">جرّب تاني</button>':''}</div>`;
  const acts=fin?`<div class="acts"><button data-a="cpm">نسخ الرد</button>${last?'<button data-a="regen">↻ إعادة توليد</button>':''}</div>`:'';
  return `<div class="msg ai" data-i="${i}"><div class="av">CM</div><div class="body"><div class="md">${inner}</div>${pj}${acts}</div></div>`}
 function fitBottom(){const d=document.getElementById('dock'),w=document.querySelector('.wrap');if(d&&w)w.style.paddingBottom=(d.offsetHeight+30)+'px'}
@@ -467,6 +467,7 @@ wrap.addEventListener('click',async e=>{
  const msg=b.closest('.msg,.proj'),i=+msg.dataset.i,m=cur().msgs[i];
  if(a==='cpm'){cp(m.content);toast('تم النسخ')}
  if(a==='regen')regen();
+ if(a==='retry'){if(state.busy){toast('استنى الرد الحالي يخلص');return}regen();return}
  const files=m&&m.content?extractFiles(m.content):[];
  if(a==='zip')dl(zip(files),(cur().title||'project').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)+'.zip');
  if(a==='prev')openPreview(files,cur().title);
@@ -585,7 +586,6 @@ RULES:
 - Code, identifiers, file names and string literals stay in English (or the language's own convention); never put Arabic inside code, comments or strings. Arabic explanation belongs above the block, outside it.
 - Directly above each fenced block, write ONE short plain-Arabic line (no markdown heading, no bullet) saying what that block does.
 - Reply in the user's language (Egyptian Arabic if they write Egyptian Arabic; keep all code, identifiers and technical terms in English).
-- Give complete, clean, modern, runnable code. Never use placeholders like "..." or "rest of the code here". Never leave functions unfinished.
 - Replies are delivered in chunks of limited size, so write dense, compact code (short comments, no decorative boilerplate) while keeping it complete and correct.
 - Be accurate. Never invent APIs, libraries, or facts; if unsure, say so plainly and give the safest alternative.
 - For projects with several files: output EVERY file in its own fenced block, and put the file path right after the language on the fence line, exactly like: \`\`\`html index.html  /  \`\`\`css style.css  /  \`\`\`javascript app.js  /  \`\`\`python main.py. A user-facing app is delivered as a self-contained static project that opens from index.html unless they ask otherwise. Before the files, give a 2-4 line plan; after them, short run instructions. The interface offers the user a ZIP download, a live preview and a share link for those files automatically, so you can mention that.
@@ -606,14 +606,12 @@ const CHAIN=[
  {k:'polli',m:'openai-fast'}
 ];
 const DEAD=new Set();
-const MAX_PARTS=20;
+const MAX_PARTS=6;
 function fenceOpen(t){return ((t.match(/```/g)||[]).length%2)===1}
 function needsMore(t,fr){
  if(fr==='length')return true;
  if(!t)return false;
  if(fenceOpen(t))return true;
- const tail=t.slice(-160).trim();
- if(/[:،,]$/.test(tail))return true;
  return false;
 }
 async function readStream(r,m,cont,ctrl){
@@ -692,20 +690,24 @@ function openSettings(){
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
  let parts=1,cont=false,waits=0,stall=0,prev=0;
+ const t0=performance.now();
+ const tick=setInterval(()=>{if(!m.content){const s=Math.round((performance.now()-t0)/1000);m.status='بيفكر… ('+s+'ث)'+(s>=8?' — الخدمة المجانية بطيئة دلوقتي':'');renderLast()}},1000);
  try{while(true){
   const res=await runChain(c,m,cont,ctrl);
   if(res.abort)throw new DOMException('a','AbortError');
   if(!res.ok){
-   if(res.rate&&waits<3){
+   if(res.rate&&waits<7){
     waits++;
-    let w=Math.max(5,Math.min(90,res.wait||45));
-    for(let s=w;s>0;s--){m.err='الخدمة المجانية محتاجة فاصل بين الرسائل — هكمل لوحدي خلال '+s+' ثانية…';m.errWait=true;renderLast();await sleep(1000,ctrl.signal)}
-    m.err='';m.errWait=false;renderLast();continue;
+    const d=[0,700,1100,1700,2500,3500,5000][Math.min(waits,6)];
+    m.err='الخدمة المجانية مشغولة — بحاول تاني ('+waits+'/7)';m.errWait=true;renderLast();
+    if(d)await sleep(d,ctrl.signal);
+    m.err='';m.errWait=false;continue;
    }
-   m.err=res.rate?'الخدمة مزحومة دلوقتي. جرّب تاني بعد دقيقة — الرد اللي فات محفوظ.'
+   m.retryable=true;
+   m.err=res.rate?'الخدمة المجانية مزحومة دلوقتي — دوس «جرّب تاني» وأنا أبدأ على طول.'
         :res.auth?'المفتاح مش شغال. شيله من الإعدادات وأنا هكمل بالمحرك المجاني.'
         :res.server?'الخدمة وقعت مؤقتاً ('+res.status+'). جرّب تاني بعد لحظات.'
-        :'مفيش اتصال مستقر. جرّب تاني.';
+        :'مفيش اتصال مستقر — دوس «جرّب تاني».';
    break;
   }
   if(m.content&&m.content.trim()&&needsMore(m.content,res.fr)&&parts<MAX_PARTS&&!ctrl.signal.aborted){
@@ -715,7 +717,8 @@ async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;sta
   }
   break;
  }
- }catch(e){if(e.name!=='AbortError')m.err='حصل خطأ غير متوقع: '+e.message;else m.err=m.content?'':'اتوقف التوليد.'}
+ }catch(e){clearInterval(tick);if(e.name!=='AbortError')m.err='حصل خطأ غير متوقع: '+e.message;else m.err=m.content?'':'اتوقف التوليد.'}
+ clearInterval(tick);
  m.streaming=false;state.busy=false;state.abort=null;save();render();
  try{autoOpenProject(c,m)}catch(e){}
 }
