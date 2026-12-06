@@ -384,7 +384,9 @@ function buildPage(files){const mp={};files.forEach(f=>{const k=f.n.split('/').p
  h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(m,p)=>{const b=p.split('/').pop();return mp[b]!=null?'<style>'+mp[b]+'</style>':m});
  h=h.replace(/<script([^>]*)src=["']([^"']+\.js)["']([^>]*)>\s*<\/script>/gi,(m,a,p,b2)=>{const n=p.split('/').pop();return mp[n]!=null?'<script'+a+b2+'>'+mp[n].replace(/<\/script/gi,'<\\/script')+'<\/script>':m});
  return injectShim(h)}
-function openPreview(files,title){const h=buildPage(files);if(!h){toast('مفيش ملف HTML للمعاينة');return}
+function openPreview(files,title){let h=buildPage(files);if(!h){toast('مفيش ملف HTML للمعاينة');return}
+ const _closed=/<\/html>\s*$/i.test(h.trim());
+ if(!_closed){h='<div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#7f1d1d;color:#fff;padding:10px 12px;font:600 13px/1.5 system-ui;text-align:center;direction:rtl">الرد اتقطع قبل ما الملف يخلص — اكتب «كمّل» وأنا أكمل من نفس المكان.</div><div style="height:44px"></div>'+h}
  state.lastFiles=files;if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
  $('#pvt').textContent=title||'معاينة المشروع';$('#pvf').srcdoc=h;$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));window.open(u,'_blank')}}
 $('#pvx').onclick=()=>{$('#pv').classList.remove('open');$('#pvf').srcdoc=''};
