@@ -819,17 +819,26 @@ function openSettings(){
  $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات من الجهاز. متأكد؟'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);closeModal();render(true);toast('اتمسحت المحادثات')};
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
- let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0,tightened=false;
+ let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0,tightened=false,waited=0;
  const t0=performance.now();
  const tick=setInterval(()=>{if(!m.content){const s=Math.round((performance.now()-t0)/1000);m.status='بيفكر… ('+s+'ث)'+(s>=8?' — الخدمة المجانية بطيئة دلوقتي':'');renderLast()}},1000);
  try{while(true){
   const res=await runChain(c,m,cont,ctrl,contMsg);
   if(res.abort)throw new DOMException('a','AbortError');
   if(!res.ok){
-   if(res.rate&&waits<7){
+   if(res.rate&&waits<8){
     waits++;
+    const hint=Math.min(90,Math.max(0,res.wait||0)),AUTO=20;
+    const waitS=hint?Math.min(hint,AUTO):0;
+    if(waitS>0){
+     if(waited>=20){m.retryable=true;m.err='الخدمة المجانية بتسمح برد واحد كل ~'+hint+' ثانية. استنى شوية ودوس «جرّب تاني» وأنا أكمّل.';break}
+     waited+=waitS;
+     for(let s=Math.ceil(waitS);s>0;s--){m.err='الخدمة المجانية بتسمح برد واحد كل شوية — بحاول تاني بعد '+s+'ث ('+waits+'/8)';m.errWait=true;renderLast();await sleep(1000,ctrl.signal)}
+     m.err='';m.errWait=false;continue;
+    }
+    if(hint>AUTO){m.retryable=true;m.err='الخدمة المجانية بتسمح برد واحد كل ~'+hint+' ثانية. استنى شوية ودوس «جرّب تاني» وأنا أكمّل.';break}
     const d=[0,700,1100,1700,2500,3500,5000][Math.min(waits,6)];
-    m.err='الخدمة المجانية مشغولة — بحاول تاني ('+waits+'/7)';m.errWait=true;renderLast();
+    m.err='الخدمة المجانية مشغولة — بحاول تاني ('+waits+'/8)';m.errWait=true;renderLast();
     if(d)await sleep(d,ctrl.signal);
     m.err='';m.errWait=false;continue;
    }
