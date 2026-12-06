@@ -198,8 +198,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #pverrm{flex:1;white-space:pre-wrap;word-break:break-word}
 #pverrb{flex:0 0 auto;background:#fbbf24;color:#1a1200;border:0;border-radius:8px;padding:6px 12px;font:600 12px system-ui;cursor:pointer;direction:rtl}
 #pverrb:hover{filter:brightness(1.08)}
-#pvf{flex:1;border:0;background:#fff;width:100%}
-@media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px;grid-template-areas:"tt nx nv" "in in go";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}}
+#pvs{flex:1;display:flex;justify-content:center;align-items:stretch;background:#0b0a0d;overflow:hidden}#pvf{flex:1;border:0;background:#fff;width:100%;height:100%}#pvs.fixed #pvf{flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 60px rgba(0,0,0,.6)}#pvw{display:flex;gap:2px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:3px;flex:none}#pvw button{padding:5px 10px;border-radius:8px;font-size:12px;color:var(--mut);border:0;background:none;cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}#pvw button:hover{color:var(--tx)}#pvw button.on{background:rgba(255,255,255,.13);color:var(--tx)}
+@media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px;grid-template-areas:"tt nx nv" "in in go";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{display:none}}
 #toast{position:fixed;bottom:112px;left:50%;transform:translateX(-50%) translateY(16px);padding:10px 19px;border-radius:30px;background:rgba(24,20,32,.96);border:1px solid rgba(76,194,241,.4);box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease);z-index:200;pointer-events:none;font-size:var(--fs-13)}
 #toast.on{opacity:1;transform:translateX(-50%)}
 #shade{display:none}
@@ -281,7 +281,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <input type="file" id="fimg" accept="image/*" multiple hidden>
 <input type="file" id="ffile" multiple hidden accept=".py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
-<div id="pv"><div id="pvh"><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div>
+<div id="pv"><div id="pvh"><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="toast"></div>
 <script>
 (()=>{
@@ -388,6 +388,7 @@ function openPreview(files,title){const h=buildPage(files);if(!h){toast('مفي�
  state.lastFiles=files;if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
  $('#pvt').textContent=title||'معاينة المشروع';$('#pvf').srcdoc=h;$('#pv').classList.add('open');$('#pvn').style.display=window.AndroidBridge?'none':'';$('#pvn').onclick=()=>{const u=URL.createObjectURL(new Blob([h],{type:'text/html'}));window.open(u,'_blank')}}
 $('#pvx').onclick=()=>{$('#pv').classList.remove('open');$('#pvf').srcdoc=''};
+$('#pvw').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;[...$('#pvw').children].forEach(x=>x.classList.toggle('on',x===b));const f=$('#pvf'),s=$('#pvs');if(w==='auto'){s.classList.remove('fixed');f.style.width='100%';f.style.maxWidth=''}else{s.classList.add('fixed');f.style.width=w+'px';f.style.maxWidth='100%'}});
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='pverr'||typeof d.m!=='string')return;
  if(!$('#pv').classList.contains('open'))return;
  state.pverr=d.m;$('#pverrm').textContent=d.m.slice(0,300);$('#pverr').classList.add('on')});
