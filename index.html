@@ -158,6 +158,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj .pb button:hover{border-color:rgba(76,194,241,.4)}
 .proj .pb button.g{background:var(--grad);border:0;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(99,102,241,.32)}
 /* ---------- composer ---------- */
+#editbar{display:none;align-items:center;gap:10px;max-width:1000px;margin:0 auto 8px;padding:9px 12px;border-radius:13px;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.42);color:var(--tx);font:600 12.5px var(--font);pointer-events:auto}
+#editbar.on{display:flex}
+#editt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#editx{flex:none;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.09);border:1px solid var(--line);color:var(--tx);display:grid;place-items:center;font-size:12px}
+#editx:hover{background:rgba(255,255,255,.16)}
 #dock{position:absolute;inset-inline:0;bottom:0;z-index:5;padding:30px 14px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 30%,rgba(11,10,13,.94) 56%,rgba(11,10,13,0) 100%);pointer-events:none}
 #box{pointer-events:auto;max-width:1000px;margin:0 auto;border-radius:24px;background:linear-gradient(180deg,#221E2B,#161320);backdrop-filter:blur(26px) saturate(130%);border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 4px rgba(0,0,0,.4),0 16px 38px rgba(0,0,0,.45);padding:11px 13px 9px;transition:border-color var(--t2) var(--ease),box-shadow var(--t2) var(--ease)}
 #box:focus-within{border-color:rgba(76,194,241,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 4px rgba(0,0,0,.4),0 16px 38px rgba(0,0,0,.45),0 0 0 4px rgba(76,194,241,.09)}
@@ -297,7 +302,7 @@ body.shared #pvs{background:#0b0a0d}
 <section id="main">
  <div id="top"><button class="ib" id="tg" title="القائمة">☰</button><button class="ib" id="pvo" title="فتح معاينة المشروع" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></button><div id="ttl">محادثة جديدة</div></div>
  <div id="chat"><div class="wrap" id="wrap"></div></div>
- <div id="dock"><div id="box">
+ <div id="dock"><div id="editbar"><span id="editt">بتعدّل رسالة سابقة — الإرسال هيمسح كل اللي بعدها</span><button id="editx" title="إلغاء التعديل">✕</button></div><div id="box">
   <div class="atts" id="atts"></div>
   <textarea id="in" rows="1" placeholder="اكتب طلبك البرمجي… (الصق صورة أو اسحب ملف هنا)"></textarea>
   <div class="brow">
@@ -341,7 +346,7 @@ function h53(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<s
 function modal(html){$('#mc').innerHTML=html;$('#mo').classList.add('open')}
 function closeModal(){$('#mo').classList.remove('open')}
 $('#mo').addEventListener('click',e=>{if(e.target.id==='mo')closeModal()});
-const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:''};
+const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:'',editAt:null};
 function save(){LS.set('cm_chats',state.chats.slice(0,60))}
 const chatById=id=>state.chats.find(c=>c.id===id);
 function newChat(){const c={id:uid(),title:'محادثة جديدة',msgs:[],ts:Date.now()};state.chats.unshift(c);state.cur=c.id;return c}
@@ -570,7 +575,7 @@ const TOOLS=[['اشرح كود','اشرحلي الكود التالي خطوة �
 function welcome(){return `<div id="welcome"><div class="logo">&lt;/&gt;</div><div class="eyebrow"><i></i>جاهز دلوقتي · مجاني · من غير أي مفتاح</div><h1>أهلاً، أنا CodeMind</h1><p>مساعد برمجة بمستوى كبير مهندسين. ابعت الفكرة أو الصورة، وأنا أكتب لك المشروع كامل، وتنزّله ملفات أو تفتحه معاينة حيّة في ثانية.</p><div class="cards">${SUGG.map((s,i)=>`<button class="card" data-s="${i}"><div class="ch"><em>${s[0]}</em><b>${s[1]}</b></div><span>${esc(s[3])}</span></button>`).join('')}</div></div>`}
 function attHtml(a){return `<div class="atts">${a.map(x=>`<div class="att" title="${esc(x.name)}">${x.thumb?`<img src="${x.thumb}" alt="">`:`<span class="fi">${IC.file}</span>`}<span class="an">${esc(midCut(x.name,24))}</span></div>`).join('')}</div>`}
 function msgHtml(m,i,last){
- if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div></div></div>`;
+ if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div><div class="acts"><button data-a="editm">تعديل الطلب</button></div></div></div>`;
  const fin=!m.streaming;let pj='';
  if(fin&&m.content){const f=filesOf(m);if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n));pj=`<div class="proj" data-i="${i}"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner='';
@@ -623,7 +628,7 @@ $('#hist').addEventListener('click',e=>{const d=e.target.closest('[data-del]');i
   toastAct('<span>اتمسحت المحادثة</span><button id="undoDel">تراجع</button>',6000);
   const u=document.getElementById('undoDel');if(u)u.onclick=()=>{state.chats.splice(Math.min(i,state.chats.length),0,gone);save();render(true);$('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجعت المحادثة')};
   return}
- const h=e.target.closest('.hi');if(h&&!state.busy){state.cur=h.dataset.id;const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
+ const h=e.target.closest('.hi');if(h&&!state.busy){cancelEdit();state.cur=h.dataset.id;const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
 wrap.addEventListener('click',async e=>{
  const s=e.target.closest('[data-s]');if(s){$('#in').value=SUGG[+s.dataset.s][2];autoGrow();$('#in').focus();return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -631,6 +636,7 @@ wrap.addEventListener('click',async e=>{
   if(a==='copy'){cp(code);b.textContent='تم ✓';setTimeout(()=>b.textContent='نسخ',1400)}
   if(a==='dl'){let n=b.dataset.n;if(!n)n='code.'+(EXT[(b.dataset.l||'').toLowerCase()]||'txt');dl(new Blob([code],{type:'text/plain'}),n.split('/').pop())}return}
  const msg=b.closest('.msg,.proj'),i=+msg.dataset.i,m=cur().msgs[i];
+ if(a==='editm'){startEdit(i);return}
  if(a==='cpm'){cp(m.content);toast('تم النسخ')}
  if(a==='regen')regen();
  if(a==='retry'){if(state.busy){toast('استنى الرد الحالي يخلص');return}regen();return}
@@ -654,7 +660,7 @@ async function cp(t){try{await navigator.clipboard.writeText(t)}catch(e){const x
 $('#hq').addEventListener('input',e=>{state.q=e.target.value;renderHist()});
 $('#hq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';state.q='';renderHist();e.target.blur()}});
 $('#tg').onclick=()=>$('#app').classList.toggle('collapsed');$('#shade').onclick=()=>$('#app').classList.add('collapsed');
-$('#newc').onclick=()=>{if(state.busy)return;state.cur=null;state.lastFiles=[];syncPvo();render(true);$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
+$('#newc').onclick=()=>{if(state.busy)return;cancelEdit();state.cur=null;state.lastFiles=[];syncPvo();render(true);$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
 $('#setb').onclick=openSettings;
 $('#toolb').onclick=()=>$('#tools').classList.toggle('open');
 $('#tools').innerHTML=TOOLS.map((t,i)=>`<button data-t="${i}">${t[0]}</button>`).join('');
@@ -1018,11 +1024,23 @@ async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;sta
  try{autoOpenProject(c,m)}catch(e){}
 }
 function stopGen(){if(state.abort)state.abort.abort()}
+function startEdit(i){
+ if(state.busy){toast('استنى الرد الحالي يخلص أو وقّفه الأول');return}
+ const c=cur();if(!c)return;const m=c.msgs[i];if(!m||m.role!=='user')return;
+ state.editAt=i;inp.value=m.content||'';autoGrow();
+ const eb=$('#editbar');if(eb)eb.classList.add('on');
+ inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}
+ if(innerWidth<=820)$('#app').classList.remove('collapsed');
+}
+function cancelEdit(){state.editAt=null;const eb=$('#editbar');if(eb)eb.classList.remove('on')}
+$('#editx').onclick=cancelEdit;
 async function onSend(){if(state.busy){stopGen();return}
  if(state.atts.some(a=>a.busy)){toast('استنى لحد ما الملفات تخلص قراءة');return}
  const txt=inp.value.trim();if(!txt&&!state.atts.length)return;
  
- let c=cur()||newChat();const atts=state.atts.filter(a=>!a.err);
+ let c=cur()||newChat();
+ if(state.editAt!=null){if(state.editAt>=0){c.msgs=c.msgs.slice(0,state.editAt);if(!c.msgs.length)c.title='محادثة جديدة'}cancelEdit()}
+ const atts=state.atts.filter(a=>!a.err);
  const um={role:'user',content:txt||'حلل المرفقات دي.',atts:atts.map(a=>({name:a.name,thumb:a.thumb})),api:(txt||'حلل المرفقات دي وقولي إيه المطلوب تعمله بيها.')+atts.map(a=>attToApi(a,txt||'')).join('')};
  c.msgs.push(um);if(c.msgs.length===1)c.title=(txt||atts[0]&&atts[0].name||'محادثة').slice(0,42);c.ts=Date.now();
  state.chats=[c,...state.chats.filter(x=>x!==c)];
