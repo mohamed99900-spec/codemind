@@ -400,6 +400,7 @@ function closeModal(){$('#mo').classList.remove('open')}
 $('#mo').addEventListener('click',e=>{if(e.target.id==='mo')closeModal()});
 let IMPORTS=[];
 let TRASH=[];
+let HIST=[];
 const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:'',editAt:null};
 function save(){LS.set('cm_chats',state.chats.slice(0,60))}
 const chatById=id=>state.chats.find(c=>c.id===id);
@@ -775,12 +776,41 @@ wrap.addEventListener('click',async e=>{
   toast('نزلت صفحة HTML واحدة شغالة لوحدها — مش محتاجة أي ملف تاني');return}
  if(a==='prev')openPreview(files,cur().title);
  if(a==='share')doShare(files)});
+function projScope(){
+ const c=cur(),arr=state.lastFiles||[];
+ const imp=IMPORTS.find(r=>r.files===arr);
+ if(imp)return 'i:'+imp.id;
+ return c?('c:'+c.id):'';
+}
+function histChars(){let t=0;HIST.forEach(h=>t+=(h.c||'').length);return t}
+function saveHist(){
+ try{localStorage.setItem('cm_hist',JSON.stringify(HIST))}catch(e){
+  let g=0;while(HIST.length>1&&g++<10){HIST.pop();try{localStorage.setItem('cm_hist',JSON.stringify(HIST));return}catch(e2){}}}
+}
+function pushHist(scope,name,code){
+ if(!scope||!name||typeof code!=='string')return;
+ HIST=HIST.filter(h=>!(h.s===scope&&h.n===name&&h.c===code));
+ HIST.unshift({s:scope,n:name,c:code,ts:Date.now()});
+ while(HIST.length>24||histChars()>400000)HIST.pop();
+ saveHist();
+}
+function histFor(scope,name){return HIST.find(h=>h.s===scope&&h.n===name)||null}
+function currentCodeOf(name){
+ const c=cur();
+ if(c&&c.files){const x=c.files.find(y=>y.n===name);if(x)return x.c}
+ const arr=state.lastFiles||[];const y=arr.find(z=>z.n===name);if(y)return y.c;
+ const msgs=(c&&c.msgs)||[];
+ for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(!m||m.role!=='ai'||!m.content)continue;
+  const f=filesOf(m).find(z=>z.n===name);if(f)return f.c}
+ return null
+}
 function srcArr(s){return !!(s&&s.arr)}
 function writeFileBack(name,code,mi,src){
  const c=cur();let done=false;
+ try{const prev=currentCodeOf(name);if(prev!=null&&prev!==code)pushHist(projScope(),name,prev)}catch(e){}
  const msgs=(c&&c.msgs)||[];
  const scan=(mi==null||srcArr(src))?-1:mi;
- for(let i=scan;i>=0&&i<msgs.length&&!done;i--){
+ for(let i=(scan<0?msgs.length-1:scan);i>=0&&i<msgs.length&&!done;i--){
   const m=msgs[i];if(!m||m.role!=='ai'||!m.content)continue;
   const re=/(?:^|\n)```([^\n]*)\n([\s\S]*?)\n```/g;let r;
   while((r=re.exec(m.content))){
@@ -857,7 +887,7 @@ function showFile(f,edit,src){
   :`<pre class="fcod" dir="ltr"><code>${esc(f.c)}</code></pre>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
-  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button><button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
+  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div><h3>${esc(f.n)}</h3><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
  +`<div class="mb">`+body
  +`<div class="mrow">`+btns+`</div></div>`);
@@ -872,7 +902,9 @@ function showFile(f,edit,src){
   if(cn)cn.onclick=()=>showFile(f,false,src);
   return;
  }
- const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel');
+ const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev');
+ if(revB)revB.onclick=()=>{const hv=histFor(projScope(),f.n);if(!hv)return;
+  if(writeFileBack(f.n,hv.c,src&&src.mi!=null?src.mi:null,src)){toast('رجع للنسخة اللي قبل التعديل');render(true);showFile({n:f.n,c:hv.c},false,src)}};
  if(delB)delB.onclick=()=>{if(deleteProjectFile(f.n)){closeModal();toastPos()}};
  if(cpB)cpB.onclick=()=>{cp(f.c);cpB.textContent='تم ✓';setTimeout(()=>cpB.textContent='نسخ الملف',1400)};
  if(edB)edB.onclick=()=>showFile(f,true,src);
@@ -1511,6 +1543,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  if(innerWidth<=820){$('#app').classList.add('collapsed');$('#in').placeholder='اكتب طلبك البرمجي…'}
  IMPORTS=(LS.get('cm_imports',[])||[]).filter(x=>x&&Array.isArray(x.files)&&x.files.length);
  TRASH=(LS.get('cm_trash',[])||[]).filter(x=>x&&x.kind&&x.item);
+ HIST=(LS.get('cm_hist',[])||[]).filter(x=>x&&x.s&&x.n&&typeof x.c==='string');
  state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
  state.cur=state.chats[0]?state.chats[0].id:null;
  if(state.cur&&!state.chats[0].msgs.length)state.cur=null;
