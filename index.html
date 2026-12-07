@@ -318,7 +318,7 @@ body.shared #pvs{background:#0b0a0d}
 </section>
 </div>
 <input type="file" id="fimg" accept="image/*" multiple hidden>
-<input type="file" id="ffile" multiple hidden accept=".py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
+<input type="file" id="ffile" multiple hidden accept=".zip,.py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
 <div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
@@ -717,6 +717,65 @@ async function ocr(img,att){try{if(!window.Tesseract){if(window.CM_APK&&window.C
  const r=await Tesseract.recognize(c,'ara+eng',opt);
  const lines=(r.data.lines||[]).filter(l=>l.text.trim()).map(l=>{const b=l.bbox;return `[x${Math.round(b.x0*100/c.width)}% y${Math.round(b.y0*100/c.height)}%] ${l.text.trim()}`});
  return lines.join('\n').slice(0,12000)}catch(e){return null}}
+const ZSKIP=/\.(png|jpe?g|gif|webp|ico|bmp|svg|woff2?|ttf|otf|eot|mp[34]|wav|ogg|webm|mov|avi|pdf|zip|rar|7z|gz|tar|exe|dll|so|dylib|o|a|class|jar|wasm|pyc|bin|db|sqlite|lock)$/i;
+const ZJUNK=/(^|\/)(\.git|node_modules|dist|build|\.next|__pycache__|\.idea|\.vscode)(\/|$)/i;
+async function unzip(buf){
+ const dv=new DataView(buf),u8=new Uint8Array(buf);
+ let e=-1;const stop=Math.max(0,u8.length-66000);
+ for(let i=u8.length-22;i>=stop;i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw new Error('not a zip');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
+ const out=[];const dec=new TextDecoder('utf-8');
+ for(let k=0;k<n&&p+46<=u8.length;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true);
+  const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+  const lho=dv.getUint32(p+42,true);
+  const name=dec.decode(u8.subarray(p+46,p+46+nl));
+  p+=46+nl+el+cl;
+  if(!name||name.endsWith('/'))continue;
+  const lnl=dv.getUint16(lho+26,true),lel=dv.getUint16(lho+28,true);
+  const ds=lho+30+lnl+lel;if(ds+csize>u8.length)continue;
+  const data=u8.subarray(ds,ds+csize);
+  let bytes=null;
+  try{
+   if(method===0)bytes=data;
+   else if(method===8){const r=new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')));bytes=new Uint8Array(await r.arrayBuffer())}
+   else if(method===9){const r=new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate')));bytes=new Uint8Array(await r.arrayBuffer())}
+  }catch(x){continue}
+  if(!bytes)continue;
+  out.push({name:name,bytes:bytes});
+ }
+ return out;
+}
+function zipPlan(entries){
+ const good=entries.filter(x=>!ZJUNK.test(x.name)&&!ZSKIP.test(x.name)&&x.bytes.length<=400000);
+ let root='';
+ if(good.length>1){const first=good[0].name.split('/');if(first.length>1){const pre=first[0]+'/';if(good.every(x=>x.name.indexOf(pre)===0))root=pre}}
+ return {list:good,root:root};
+}
+async function addZip(f,slot){
+ const buf=await f.arrayBuffer();
+ const entries=await unzip(buf);
+ const plan=zipPlan(entries);
+ if(!plan.list.length)throw new Error('empty');
+ const dec=new TextDecoder('utf-8');
+ let total=0,added=0,skipped=entries.length-plan.list.length;
+ const made=[];
+ for(const e of plan.list){
+  if(state.atts.length+made.length>=maxFiles()){skipped++;continue}
+  const txt=dec.decode(e.bytes);
+  if(/\u0000/.test(txt.slice(0,2000))){skipped++;continue}
+  if(total+txt.length>180000){skipped++;continue}
+  total+=txt.length;added++;
+  const nm=e.name.slice(plan.root.length)||e.name.split('/').pop();
+  made.push({id:uid(),name:nm,kind:'file',busy:false,full:txt,text:txt});
+ }
+ if(!made.length)throw new Error('empty');
+ const at=state.atts.indexOf(slot);
+ state.atts.splice(at>=0?at:state.atts.length,1,...made);
+ toast('فككت المشروع: '+added+' ملف'+(skipped?' ('+skipped+' اتجاهل)':''));
+}
 async function addFiles(fs){for(const f of fs){if(state.atts.length>=maxFiles()){toast('الحد 10 ملفات في الرسالة');break}
  const a={id:uid(),name:f.name||'image.png',kind:'file',busy:true};state.atts.push(a);renderAtts();
  try{
@@ -724,6 +783,7 @@ async function addFiles(fs){for(const f of fs){if(state.atts.length>=maxFiles())
    const t=document.createElement('canvas');t.width=t.height=64;const s=Math.max(64/img.naturalWidth,64/img.naturalHeight);t.getContext('2d').drawImage(img,(64-img.naturalWidth*s)/2,(64-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s);a.thumb=t.toDataURL('image/jpeg',.6);
    const info=imgInfo(img);a.info=info;a.status='قراءة النص من الصورة…';renderAtts();a.ocr=await ocr(img,a);if(!a.ocr||!a.ocr.trim()){a.noText=true;toast('مقدرتش أقرأ نص واضح في الصورة — ابعتها أوضح أو الصق الكود كنص')}}
   else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){a.status='قراءة PDF…';renderAtts();const t=await pdfText(f);a.full=t;a.text=t}
+  else if(/\.zip$/i.test(f.name)||f.type==='application/zip'||f.type==='application/x-zip-compressed'){a.status='فك ضغط المشروع…';renderAtts();await addZip(f,a)}
   else{let t=await readText(f);if(/\u0000/.test(t.slice(0,2000)))throw new Error('binary');if(t.length>6e6){t=t.slice(0,6e6);a.cut=true}a.full=t;a.text=t}
  }catch(e){a.err=true;toast('تعذّر قراءة '+a.name)}
  a.busy=false;renderAtts()}}
