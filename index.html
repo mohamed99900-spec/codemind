@@ -506,7 +506,7 @@ function pvNavigate(href){
  $('#pvt').textContent=f.n.split('/').pop();
  $('#pvf').srcdoc=p.h;
 }
-$('#pvls').onclick=()=>{const f=state.lastFiles||[];if(!f.length){toast('مفيش ملفات في المشروع ده');return}sharedFilesModal(f)};
+$('#pvls').onclick=()=>{const f=state.lastFiles||[];if(!f.length){toast('مفيش ملفات في المشروع ده');return}sharedFilesModal(f,true)};
 $('#pvb').onclick=()=>{if(pvStack.length<2)return;pvStack.pop();const back=pvStack[pvStack.length-1];const p=pvPaint(state.lastFiles,back);if(!p)return;$('#pvt').textContent=back.split('/').pop();$('#pvf').srcdoc=p.h;pvSyncBack()};
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='pvn'||typeof d.h!=='string')return;if(!$('#pv').classList.contains('open'))return;pvNavigate(d.h)});
 function openPreview(files,title,entry){let h=buildPage(files,entry);if(!h){toast('مفيش ملف HTML للمعاينة');return}
@@ -545,15 +545,40 @@ function shareName(files){
  if(b&&!/^(index|main|app|home)$/i.test(b))return b;
  return 'مشروع';
 }
-function sharedFilesModal(files){
+function sharedFilesModal(files,editable){
  const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
   return '<button class="sfrow" data-i="'+i+'"><span class="sfn">'+esc(f.n)+'</span><span class="sfm">'+lines+' سطر · '+fmtLen(f.c.length)+'</span><span class="sfa">›</span></button>'}).join('');
  modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملفات المشروع</h3><p class="fmeta">'+fw(files.length)+' — دوس على أي ملف تشوف الكود بتاعه</p></div></div>'
-  +'<div class="mb"><div class="sflist">'+rows+'</div><div class="mrow"><button class="g" id="sfzip">تنزيل ZIP</button><button id="sfcls">إغلاق</button></div></div>');
+  +'<div class="mb"><div class="sflist">'+rows+'</div><div class="mrow">'+(editable?'<button class="g" id="sfnew">ملف جديد</button>':'<button class="g" id="sfzip">تنزيل ZIP</button>')+(editable?'<button id="sfzip">تنزيل ZIP</button>':'')+'<button id="sfcls">إغلاق</button></div></div>');
  const box=$('#mc');
  box.querySelectorAll('.sfrow').forEach(b=>{b.onclick=()=>{const f=files[+b.dataset.i];if(f)showFile(f,false,{arr:true})}});
+ const nw=$('#sfnew');if(nw)nw.onclick=()=>newFileModal(files);
  const z=$('#sfzip');if(z)z.onclick=()=>dl(zip(files),(shareName(files).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');
  const c=$('#sfcls');if(c)c.onclick=closeModal;
+}
+function addFileToProject(name){
+ const c=cur(),arr=state.lastFiles||[];
+ const imp=IMPORTS.find(r=>r.files===arr)||null;
+ if(imp){imp.files.push({n:name,c:''});saveImports();state.lastFiles=imp.files}
+ else if(c){
+  if(!(c.files&&c.files.length))c.files=projFilesOf(c).map(x=>({n:x.n,c:x.c}));
+  c.files.push({n:name,c:''});state.lastFiles=c.files;save()
+ } else {toast('مفيش مشروع مفتوح');return false}
+ syncPvo();render(true);return true
+}
+function newFileModal(files){
+ modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملف جديد</h3><p class="fmeta">اسم الملف بالإنجليزي، واكتب الامتداد (.html أو .css أو .js)</p></div></div>'
+  +'<div class="mb"><input id="nfn" class="field" dir="ltr" placeholder="index.html" aria-label="اسم الملف الجديد"><div class="mrow"><button class="g" id="nfok">أضف الملف</button><button id="nfcl">إلغاء</button></div></div>');
+ const inp2=$('#nfn');if(inp2){inp2.focus();inp2.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#nfok');if(b)b.click()}})}
+ const cl=$('#nfcl');if(cl)cl.onclick=()=>sharedFilesModal(files,true);
+ const ok=$('#nfok');
+ if(ok)ok.onclick=()=>{
+  const raw=(inp2&&inp2.value||'').trim().replace(/^\.?\//,'');
+  if(!raw){toast('اكتب اسم الملف');return}
+  if(/[\/:*?"<>|]/.test(raw)||raw.length>60){toast('الاسم فيه حرف مش مسموح');return}
+  if(files.some(f=>f.n===raw)){toast('في ملف بنفس الاسم');return}
+  if(addFileToProject(raw)){toast('اتضاف الملف');showFile({n:raw,c:''},true,{arr:true})}
+ };
 }
 function sharedListPage(files,nm){
  const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
@@ -634,7 +659,7 @@ function attHtml(a){return `<div class="atts">${a.map(x=>`<div class="att" title
 function msgHtml(m,i,last){
  if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div><div class="acts"><button data-a="editm">تعديل الطلب</button></div></div></div>`;
  const fin=!m.streaming;let pj='';
- if(fin&&m.content){const f=filesOf(m);if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
+ if(fin&&m.content){let f=filesOf(m);if(last){const cc=cur();if(cc&&cc.files&&cc.files.length)f=cc.files}if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner='';
  if(m.content){if(m.streaming){const sp=streamParts(m);inner='<div class="mdp">'+sp.pre+'</div><div class="mdt">'+sp.tail+'<span class="caret"></span></div>'}else inner=mdOf(m)}
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
