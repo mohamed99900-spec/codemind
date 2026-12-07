@@ -728,7 +728,7 @@ $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');
    const k=TRASH.indexOf(tr);if(k>=0){TRASH.splice(k,1);saveTrash()}
    $('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجعت المحادثة')};
   return}
- const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;closeFind();const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
+ const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;closeFind();const cc=chatById(h.dataset.id);state.lastFiles=projFilesOf(cc);syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
 wrap.addEventListener('click',async e=>{
  const s=e.target.closest('[data-s]');if(s){$('#in').value=SUGG[+s.dataset.s][2];autoGrow();$('#in').focus();return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -778,6 +778,53 @@ function writeFileBack(name,code,mi,src){
   if(p){$('#pvf').srcdoc=p.h;if($('#pvt'))$('#pvt').textContent=nm.split('/').pop()}}
  return true;
 }
+function projFilesOf(c){
+ if(!c)return [];
+ if(c.files&&c.files.length)return c.files;
+ for(let i=(c.msgs||[]).length-1;i>=0;i--){const m=c.msgs[i];if(!m||m.role!=='ai'||m.streaming||!m.content)continue;
+  const x=filesOf(m);if(x&&x.length)return x}
+ return [];
+}
+function fenceName(r){const pi=parseInfo(r[1]);return (pi.name||'').replace(/^\.?\//,'')}
+function deleteProjectFile(name){
+ const c=cur(),arr=state.lastFiles||[];
+ const imp=IMPORTS.find(r=>r.files===arr)||null;
+ const inChatFiles=!!(c&&c.files===arr&&c.files.length);
+ if(arr.length<=1){toast('المشروع لازم يفضل فيه ملف واحد على الأقل');return false}
+ if(!arr.some(x=>x.n===name)){toast('مش لاقي الملف ده في المشروع');return false}
+ const snap={files:arr.map(x=>({n:x.n,c:x.c})),imp:imp?imp.id:null,chat:c?c.id:null,mi:-1,mc:''};
+ if(!imp&&!inChatFiles&&c){
+  const msgs=c.msgs||[];
+  for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(!m||m.role!=='ai'||!m.content)continue;
+   const re=/(?:^|\n)```([^\n]*)\n([\s\S]*?)\n```/g;let r,hit=false;
+   while((r=re.exec(m.content))){if(fenceName(r)===name){hit=true;break}}
+   if(hit){snap.mi=i;snap.mc=m.content;break}}
+ }
+ if(imp){const i=imp.files.findIndex(x=>x.n===name);if(i>=0)imp.files.splice(i,1);saveImports()}
+ else if(inChatFiles){const i=c.files.findIndex(x=>x.n===name);if(i>=0)c.files.splice(i,1);save()}
+ else{
+  const i=arr.findIndex(x=>x.n===name);if(i>=0)arr.splice(i,1);
+  if(snap.mi>=0){const m=c.msgs[snap.mi];const re=/(?:^|\n)```([^\n]*)\n([\s\S]*?)\n```/g;let r;
+   while((r=re.exec(m.content))){if(fenceName(r)!==name)continue;
+    m.content=m.content.slice(0,r.index)+m.content.slice(r.index+r[0].length);FC.delete(m);break}}
+  save()
+ }
+ if(imp)state.lastFiles=imp.files;else state.lastFiles=projFilesOf(c);
+ syncPvo();
+ if($('#pv').classList.contains('open')&&(state.lastFiles||[]).length){
+  const nm=pvStack[pvStack.length-1],p=pvPaint(state.lastFiles,nm);if(p)$('#pvf').srcdoc=p.h}
+ render(true);
+ const undo=()=>{
+  if(snap.imp){const r=IMPORTS.find(x=>x.id===snap.imp);if(r){r.files=snap.files;state.lastFiles=r.files;saveImports()}}
+  else if(snap.chat){const ch=chatById(snap.chat);
+   if(ch){if(snap.mi>=0&&ch.msgs[snap.mi]){ch.msgs[snap.mi].content=snap.mc;FC.delete(ch.msgs[snap.mi])}
+    if(snap.mi<0){ch.files=snap.files}save();state.lastFiles=projFilesOf(ch)}}
+  render(true);syncPvo();toast('رجع الملف')
+ };
+ toastAct('<span>اتمسح «'+esc(name)+'» من المشروع</span><button id="undoFile">تراجع</button>',7000);
+ const ub=document.getElementById('undoFile');if(ub)ub.onclick=undo;
+ return true
+}
 function showFile(f,edit,src){
  const lines=(f.c.match(/\n/g)||[]).length+1;
  const body=edit
@@ -785,7 +832,7 @@ function showFile(f,edit,src){
   :`<pre class="fcod" dir="ltr"><code>${esc(f.c)}</code></pre>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
-  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button><button id="fdl">تنزيل الملف</button><button id="fcls">إغلاق</button>`;
+  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button><button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div><h3>${esc(f.n)}</h3><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
  +`<div class="mb">`+body
  +`<div class="mrow">`+btns+`</div></div>`);
@@ -800,7 +847,8 @@ function showFile(f,edit,src){
   if(cn)cn.onclick=()=>showFile(f,false,src);
   return;
  }
- const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed');
+ const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel');
+ if(delB)delB.onclick=()=>{if(deleteProjectFile(f.n)){closeModal();toastPos()}};
  if(cpB)cpB.onclick=()=>{cp(f.c);cpB.textContent='تم ✓';setTimeout(()=>cpB.textContent='نسخ الملف',1400)};
  if(edB)edB.onclick=()=>showFile(f,true,src);
  if(dlB)dlB.onclick=()=>dl(new Blob([f.c],{type:'text/plain'}),f.n.split('/').pop());
@@ -1427,6 +1475,8 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
  state.cur=state.chats[0]?state.chats[0].id:null;
  if(state.cur&&!state.chats[0].msgs.length)state.cur=null;
+ state.lastFiles=state.cur?projFilesOf(cur()):[];
+ syncPvo();
  render(true);
  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}catch(e){}}
  window.__cmState=()=>state;
