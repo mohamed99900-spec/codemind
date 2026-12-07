@@ -387,7 +387,9 @@ const SALT='cm-2026-mf-v1';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-function toastPos(){const e=$('#toast'),d=$('#dock');if(e&&d)e.style.bottom=(d.offsetHeight+14)+'px'}
+function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
+ if(mo&&mo.classList.contains('open')){e.style.top='18px';e.style.bottom='auto';return}
+ e.style.top='auto';e.style.bottom=((d?d.offsetHeight:98)+14)+'px'}
 function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},2200)}
 function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
 /* ---------- helpers ---------- */
