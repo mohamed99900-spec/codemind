@@ -261,10 +261,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #pvb:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.2)}
 #pvb:active{transform:scale(.96)}
 @media(max-width:560px){#pvh.hback #pvt{display:none}#pvh.hback #pvb{grid-area:tt;justify-self:start;width:auto}}
-@media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px;grid-template-areas:"tt nx nv" "in in go";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{display:none}}
+@media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px 34px;grid-template-areas:"tt ls nx nv" "in in in go";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvls{grid-area:ls;width:34px;height:34px}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{display:none}}
 /* ---------- shared link view (recipient) ---------- */
 body.shared{overflow:hidden;background:#0b0a0d}
-body.shared #app,body.shared #dock,body.shared #shade,body.shared #pvx,body.shared #pve,body.shared #pvi,body.shared #pvw{display:none!important}
+body.shared #app,body.shared #dock,body.shared #shade,body.shared #pvx,body.shared #pve,body.shared #pvi,body.shared #pvw,body.shared #pvls{display:none!important}
 body.shared #pv{background:#0b0a0d}
 body.shared #pvh{display:flex!important;grid-template-areas:none!important;gap:8px;align-items:center;padding:9px 12px;background:#121016;border-bottom:1px solid var(--line)}
 body.shared #pvt{flex:1 1 auto;max-width:none;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -360,7 +360,7 @@ body.shared #pvs{background:#0b0a0d}
 <input type="file" id="ffile" multiple hidden accept=".zip,.py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
-<div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
+<div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvls" title="ملفات المشروع"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/></svg></button><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="toast"></div>
 <script>
 (()=>{
@@ -494,6 +494,7 @@ function pvNavigate(href){
  $('#pvt').textContent=f.n.split('/').pop();
  $('#pvf').srcdoc=p.h;
 }
+$('#pvls').onclick=()=>{const f=state.lastFiles||[];if(!f.length){toast('مفيش ملفات في المشروع ده');return}sharedFilesModal(f)};
 $('#pvb').onclick=()=>{if(pvStack.length<2)return;pvStack.pop();const back=pvStack[pvStack.length-1];const p=pvPaint(state.lastFiles,back);if(!p)return;$('#pvt').textContent=back.split('/').pop();$('#pvf').srcdoc=p.h;pvSyncBack()};
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.cm!=='pvn'||typeof d.h!=='string')return;if(!$('#pv').classList.contains('open'))return;pvNavigate(d.h)});
 function openPreview(files,title,entry){let h=buildPage(files,entry);if(!h){toast('مفيش ملف HTML للمعاينة');return}
@@ -736,9 +737,10 @@ wrap.addEventListener('click',async e=>{
 function srcArr(s){return !!(s&&s.arr)}
 function writeFileBack(name,code,mi,src){
  const c=cur();let done=false;
+ const msgs=(c&&c.msgs)||[];
  const scan=(mi==null||srcArr(src))?-1:mi;
- for(let i=scan;i>=0&&!done;i--){
-  const m=c.msgs[i];if(m.role!=='ai'||!m.content)continue;
+ for(let i=scan;i>=0&&i<msgs.length&&!done;i--){
+  const m=msgs[i];if(!m||m.role!=='ai'||!m.content)continue;
   const re=/(?:^|\n)```([^\n]*)\n([\s\S]*?)\n```/g;let r;
   while((r=re.exec(m.content))){
    const pi=parseInfo(r[1]);const nm=(pi.name||'').replace(/^\.?\//,'');
@@ -750,10 +752,14 @@ function writeFileBack(name,code,mi,src){
    FC.delete(m);done=true;break}
   if(mi!=null)break;
  }
- if(c.files&&c.files.length){const x=c.files.find(y=>y.n===name);if(x){x.c=code;done=true}}
- if(state.lastFiles&&state.lastFiles.length){const x=state.lastFiles.find(y=>y.n===name);if(x)x.c=code}
+ if(c&&c.files&&c.files.length){const x=c.files.find(y=>y.n===name);if(x){x.c=code;done=true}}
+ if(state.lastFiles&&state.lastFiles.length){const x=state.lastFiles.find(y=>y.n===name);if(x){x.c=code;done=true}}
  if(!done){toast('مش لاقي الملف ده في المشروع');return false}
- save();return true;
+ save();
+ if($('#pv').classList.contains('open')&&(state.lastFiles||[]).length){
+  const nm=pvStack[pvStack.length-1],p=pvPaint(state.lastFiles,nm);
+  if(p){$('#pvf').srcdoc=p.h;if($('#pvt'))$('#pvt').textContent=nm.split('/').pop()}}
+ return true;
 }
 function showFile(f,edit,src){
  const lines=(f.c.match(/\n/g)||[]).length+1;
