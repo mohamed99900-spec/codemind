@@ -242,6 +242,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pnone{padding:24px 8px;text-align:center;color:var(--mut);font-size:var(--fs-13);line-height:2}
 .psec{padding:10px 2px 7px;color:var(--mut);font-size:var(--fs-11);letter-spacing:.3px}
 .psec:first-child{padding-top:0}
+.pren{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:transparent;border:1px solid transparent;color:var(--mut);cursor:pointer;transition:color var(--t1) var(--ease),background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
+.pren:hover{color:var(--blue);background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.3)}
+.pren svg{width:15px;height:15px}
+.prenin{width:100%;padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.09);border:1px solid rgba(76,194,241,.5);color:var(--tx);font:600 var(--fs-13) var(--font);outline:0}
 .ptag{display:inline-block;margin-inline-start:7px;padding:1px 7px;border-radius:20px;background:rgba(76,194,241,.14);color:var(--blue);font-size:var(--fs-11);font-weight:600;vertical-align:middle}
 .mrow button{padding:11px 17px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .mrow button:hover{background:var(--glass3);border-color:rgba(255,255,255,.16)}
@@ -614,6 +618,7 @@ const IC={
  chip:SV('<rect x="7" y="7" width="10" height="10" rx="2.4"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'),
  file:SV('<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/>'),
  gear:SV('<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.1M12 18.5v2.1M4.9 7.7l1.8 1M17.3 15.3l1.8 1M4.9 16.3l1.8-1M17.3 8.7l1.8-1"/>'),
+ pen:SV('<path d="M15.5 3.5 20.5 8.5 9 20H4v-5z"/><path d="M13.5 5.5 18.5 10.5"/>'),
  folder:SV('<path d="M3 7.4A1.6 1.6 0 0 1 4.6 5.8h3.9l2.1 2.5h7.8A1.6 1.6 0 0 1 20 9.9v7.7a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 17.6z"/>')};
 const SUGG=[[IC.app,'ابنِ تطبيق كامل','ابنِ لي تطبيق ويب كامل لإدارة المهام (To-Do) بتصميم فخم، مع حفظ البيانات وتنزيل المشروع كملفات جاهزة.','تطبيق كامل جاهز للتنزيل'],
  [IC.bug,'أصلح خطأ برمجي','عندي خطأ في الكود. هلصقلك الكود ورسالة الخطأ: ادّيني السبب بالظبط والكود بعد الإصلاح كامل.','سبب الخطأ وكود مُصلَح'],
@@ -843,10 +848,21 @@ function impMeta(files){const ln=files.reduce((a,x)=>a+(((x.c||'').match(/\n/g)|
 function projCard(o){
  const f=o.files,chips=f.slice(0,4).map(x=>'<span class="pf">'+esc(x.n)+'</span>').join('')+(f.length>4?'<span class="pf">+'+(f.length-4)+'</span>':'');
  const tag=o.tag?'<span class="ptag">'+esc(o.tag)+'</span>':'';
+ const ren=o.ren?'<button class="pren" '+o.ren+' title="تسمية المشروع" aria-label="تسمية المشروع">'+IC.pen+'</button>':'';
  return '<div class="pcard"><div class="ptop"><span class="pdot">'+IC.folder+'</span><div style="flex:1;min-width:0">'
   +'<div class="pnm">'+esc(o.name)+tag+'</div>'
-  +'<div class="pmeta">'+impMeta(f)+' · '+ago(o.ts)+'</div></div></div>'
+  +'<div class="pmeta">'+impMeta(f)+' · '+ago(o.ts)+'</div></div>'+ren+'</div>'
   +'<div class="pfiles">'+chips+'</div><div class="pact">'+o.acts+'</div></div>';
+}
+function projRename(card,name,apply){
+ const nmEl=card.querySelector('.pnm');if(!nmEl)return;
+ nmEl.innerHTML='<input class="prenin" maxlength="60" value="'+esc(name)+'" aria-label="اسم المشروع">';
+ const box=nmEl.querySelector('.prenin');if(!box)return;box.focus();box.select();
+ let done=false;
+ const finish=ok=>{if(done)return;done=true;const v=box.value.trim();
+  if(ok&&v&&v!==name)apply(v.slice(0,60));else openProjects()};
+ box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}else if(e.key==='Escape'){e.preventDefault();finish(false)}};
+ box.onblur=()=>finish(true);
 }
 function saveTrash(){while(TRASH.length>15)TRASH.pop();
  try{localStorage.setItem('cm_trash',JSON.stringify(TRASH))}catch(e){
@@ -878,9 +894,9 @@ function openTrash(){
 function openProjects(){
  const ps=projList();
  const imps=IMPORTS.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
- const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,tag:'مستورد',
+ const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,tag:'مستورد',ren:'data-impren="'+i+'"',
   acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impdel="'+i+'">حذف</button>'})).join('');
- const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,
+ const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,ren:'data-pren="'+i+'"',
   acts:'<button class="g" data-pv="'+i+'">معاينة</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-open="'+i+'">افتح المحادثة</button>'})).join('');
  const total=imps.length+ps.length,sec=t=>'<div class="psec">'+t+'</div>';
  const body=(imps.length?sec('مشاريع مستوردة')+impCards:'')+(ps.length?sec('من المحادثات')+chatCards:'');
@@ -904,6 +920,15 @@ function openProjects(){
   if(ub)ub.onclick=()=>{if(!IMPORTS.some(x=>x.id===r.id)){IMPORTS.unshift(r);saveImports()}
    const k=TRASH.indexOf(tr);if(k>=0){TRASH.splice(k,1);saveTrash()}
    $('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجع المشروع')}});
+ box.querySelectorAll('[data-impren]').forEach(b=>b.onclick=()=>{
+  const r=imps[+b.dataset.impren];if(!r)return;
+  projRename(b.closest('.pcard'),r.name,v=>{
+   if(IMPORTS.some(x=>x!==r&&x.name===v)){toast('في مشروع بنفس الاسم');openProjects();return}
+   r.name=v;saveImports();openProjects();toast('اتغير اسم المشروع')})});
+ box.querySelectorAll('[data-pren]').forEach(b=>b.onclick=()=>{
+  const p=ps[+b.dataset.pren];if(!p)return;const c=p.c;
+  projRename(b.closest('.pcard'),c.title||'مشروع',v=>{
+   c.title=v;save();if(state.cur===c.id)$('#ttl').textContent=v;renderHist();openProjects();toast('اتغير اسم المشروع')})});
  const cl=$('#pcls');if(cl)cl.onclick=closeModal;
 }
 $('#prjb').onclick=()=>{if(innerWidth<=820)$('#app').classList.add('collapsed');openProjects()};
