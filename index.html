@@ -966,13 +966,21 @@ function openTrash(){
   TRASH.splice(i,1);saveTrash();openTrash();toast('اتمسح نهائي')});
  const cl=$('#tcls');if(cl)cl.onclick=closeModal;
 }
+function copyProject(name,files){
+ const clean=((name||'مشروع').replace(/\s+/g,' ').trim().replace(/(\s*-\s*نسخة(\s\d+)?)+$/,'').trim()||'مشروع').slice(0,48);
+ const base=clean+' - نسخة';
+ let nm=base,k=2;
+ while(IMPORTS.some(x=>x.name===nm)){nm=base+' '+k;k++}
+ const rec={id:uid(),name:nm,ts:Date.now(),files:(files||[]).map(f=>({n:f.n,c:f.c}))};
+ IMPORTS.unshift(rec);saveImports();return rec
+}
 function openProjects(){
  const ps=projList();
  const imps=IMPORTS.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
  const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,tag:'مستورد',ren:'data-impren="'+i+'"',
-  acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impdel="'+i+'">حذف</button>'})).join('');
+  acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impcopy="'+i+'">نسخة</button><button data-impdel="'+i+'">حذف</button>'})).join('');
  const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,ren:'data-pren="'+i+'"',
-  acts:'<button class="g" data-pv="'+i+'">معاينة</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-open="'+i+'">افتح المحادثة</button>'})).join('');
+  acts:'<button class="g" data-pv="'+i+'">معاينة</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-pcopy="'+i+'">نسخة</button><button data-open="'+i+'">افتح المحادثة</button>'})).join('');
  const total=imps.length+ps.length,sec=t=>'<div class="psec">'+t+'</div>';
  const body=(imps.length?sec('مشاريع مستوردة')+impCards:'')+(ps.length?sec('من المحادثات')+chatCards:'');
  modal('<div class="mh"><div class="mi">'+IC.folder+'</div><div><h3>مشاريعي</h3><p class="fmeta">'+(total?'كل مشروع محفوظ على جهازك — '+arCount(total,'مشروع واحد','مشروعين','مشاريع','مشروع'):'')+'</p></div></div>'
@@ -995,6 +1003,12 @@ function openProjects(){
   if(ub)ub.onclick=()=>{if(!IMPORTS.some(x=>x.id===r.id)){IMPORTS.unshift(r);saveImports()}
    const k=TRASH.indexOf(tr);if(k>=0){TRASH.splice(k,1);saveTrash()}
    $('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجع المشروع')}});
+ box.querySelectorAll('[data-impcopy]').forEach(b=>b.onclick=()=>{
+  const r=imps[+b.dataset.impcopy];if(!r)return;
+  const cp=copyProject(r.name,r.files);openProjects();toast('اتعملت نسخة: '+cp.name)});
+ box.querySelectorAll('[data-pcopy]').forEach(b=>b.onclick=()=>{
+  const p=ps[+b.dataset.pcopy];if(!p)return;
+  const cp=copyProject(p.c.title,p.f);openProjects();toast('اتعملت نسخة: '+cp.name)});
  box.querySelectorAll('[data-impren]').forEach(b=>b.onclick=()=>{
   const r=imps[+b.dataset.impren];if(!r)return;
   projRename(b.closest('.pcard'),r.name,v=>{
