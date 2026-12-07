@@ -72,6 +72,25 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);box-shadow:var(--hi);font-size:var(--fs-17);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),transform var(--t1) var(--ease)}
 .ib:hover{background:var(--glass2);border-color:rgba(76,194,241,.35)}
 .ib:active{transform:scale(.94)}
+#findp{position:absolute;top:60px;inset-inline:12px;max-width:560px;margin:0 auto;z-index:22;display:none;padding:10px;border-radius:16px;background:linear-gradient(170deg,#1B1724,#100E15 70%);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 50px rgba(0,0,0,.55)}
+#findp.on{display:block}
+#frow{display:flex;align-items:center;gap:9px;padding:0 11px;border-radius:11px;background:rgba(255,255,255,.055);border:1px solid var(--line);transition:border-color var(--t1) var(--ease)}
+#frow:focus-within{border-color:rgba(76,194,241,.5)}
+.fic{display:grid;place-items:center;color:var(--mut);flex:0 0 auto}
+#findq{flex:1;min-width:0;padding:11px 0;border:0;background:transparent;color:var(--tx);font:13px/1.4 var(--font);outline:0;-webkit-appearance:none;appearance:none}
+#findq::-webkit-search-cancel-button{display:none}
+#findx{flex:0 0 auto;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--mut);background:transparent;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}
+#findx:hover{background:rgba(255,255,255,.09);color:var(--tx)}
+#findc{padding:8px 3px 0;font-size:var(--fs-11);color:var(--mut);letter-spacing:.2px}
+#findc:empty{display:none}
+#findr{max-height:44vh;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.fres{display:flex;flex-direction:column;gap:3px;width:100%;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--tx2);text-align:start;font:12.5px/1.6 var(--font);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
+.fres:hover{background:rgba(255,255,255,.09);border-color:rgba(76,194,241,.4)}
+.fres b{font-size:var(--fs-11);color:var(--blue);font-weight:700}
+.fres span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fres mark{background:rgba(76,194,241,.28);color:var(--tx);border-radius:3px;padding:0 2px}
+.fnone{padding:14px 10px;text-align:center;color:var(--mut);font-size:12.5px}
+.msg.flash{outline:2px solid rgba(76,194,241,.55);outline-offset:6px;border-radius:12px}
 #ttl{flex:1;font-weight:600;font-size:var(--fs-15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chat{flex:1;overflow:auto;scroll-behavior:smooth}
 .wrap{max-width:1000px;margin:0 auto;padding:24px 18px 178px}
@@ -303,7 +322,8 @@ body.shared #pvs{background:#0b0a0d}
 </aside>
 <div id="shade"></div>
 <section id="main">
- <div id="top"><button class="ib" id="tg" title="القائمة">☰</button><button class="ib" id="pvo" title="فتح معاينة المشروع" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></button><div id="ttl">محادثة جديدة</div></div>
+ <div id="top"><button class="ib" id="tg" title="القائمة">☰</button><button class="ib" id="findb" title="ابحث في المحادثة"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="ib" id="pvo" title="فتح معاينة المشروع" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></button><div id="ttl">محادثة جديدة</div></div>
+ <div id="findp"><div id="frow"><span class="fic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><input id="findq" type="search" placeholder="ابحث في المحادثة…" autocomplete="off"><button id="findx" title="إغلاق البحث"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="findc"></div><div id="findr"></div></div>
  <div id="chat"><div class="wrap" id="wrap"></div></div>
  <div id="dock"><div id="editbar"><span id="editt">بتعدّل رسالة سابقة — الإرسال هيمسح كل اللي بعدها</span><button id="editx" title="إلغاء التعديل">✕</button></div><div id="box">
   <div class="atts" id="atts"></div>
@@ -635,6 +655,32 @@ function startRename(id){
  box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}else if(e.key==='Escape'){e.preventDefault();finish(false)}};
  box.onblur=()=>finish(true);
 }
+function closeFind(){const p=$('#findp');if(p)p.classList.remove('on')}
+function renderFind(){
+ const box=$('#findr'),cnt=$('#findc'),q=($('#findq').value||'').trim().toLowerCase(),c=cur();
+ if(!c||!c.msgs.length){box.innerHTML='<div class="fnone">مفيش محادثة مفتوحة</div>';cnt.textContent='';return}
+ if(!q){box.innerHTML='<div class="fnone">اكتب كلمة وهتلاقي كل الرسايل اللي فيها</div>';cnt.textContent='';return}
+ const out=[];
+ c.msgs.forEach((m,i)=>{const t=String(m.content||'');const k=t.toLowerCase().indexOf(q);if(k<0)return;
+  const s=Math.max(0,k-40),e=Math.min(t.length,k+q.length+70);
+  const before=t.slice(s,k),hit=t.slice(k,k+q.length),after=t.slice(k+q.length,e);
+  out.push('<button class="fres" data-i="'+i+'"><b>'+(m.role==='user'?'أنت':'CodeMind')+'</b><span>'+(s>0?'…':'')+esc(before.replace(/\n/g,' '))+'<mark>'+esc(hit)+'</mark>'+esc(after.replace(/\n/g,' '))+(e<t.length?'…':'')+'</span></button>')});
+ const n=out.length;
+ cnt.textContent=n?(n===1?'نتيجة واحدة':n===2?'نتيجتين':n<=10?n+' نتايج':n+' نتيجة'):'';
+ if(n>40)cnt.textContent+=' — بنعرض أول 40';
+ box.innerHTML=n?out.slice(0,40).join(''):'<div class="fnone">مفيش نتايج في المحادثة دي</div>';
+}
+function openFind(){const p=$('#findp');if(!p)return;if(!$('#pv').classList.contains('open')&&innerWidth<=820)$('#app').classList.add('collapsed');p.classList.add('on');$('#findq').value='';renderFind();$('#findq').focus()}
+function jumpFind(i){const el=document.querySelector('.msg[data-i="'+i+'"]');if(!el)return false;
+ closeFind();el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600);return true}
+$('#findb').onclick=()=>{const p=$('#findp');p.classList.contains('on')?closeFind():openFind()};
+$('#findx').onclick=()=>{closeFind();$('#findb').focus()};
+$('#findq').addEventListener('input',renderFind);
+$('#findq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeFind();$('#findb').focus()}
+ else if(e.key==='Enter'){const f=$('#findr').querySelector('.fres');if(f){e.preventDefault();jumpFind(+f.dataset.i)}}});
+$('#findr').addEventListener('click',e=>{const b=e.target.closest('.fres');if(!b)return;jumpFind(+b.dataset.i)});
+document.addEventListener('click',e=>{const p=$('#findp');if(!p||!p.classList.contains('on'))return;
+ if(e.target.closest('#findp')||e.target.closest('#findb'))return;closeFind()});
 function setBtn(){const b=$('#send');b.classList.toggle('stop',state.busy);b.textContent=state.busy?'■':'➤';b.title=state.busy?'إيقاف التوليد':'إرسال'}
 /* ---------- events ---------- */
 $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');if(rn){startRename(rn.dataset.ren);return}
@@ -645,7 +691,7 @@ $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');
   toastAct('<span>اتمسحت المحادثة</span><button id="undoDel">تراجع</button>',6000);
   const u=document.getElementById('undoDel');if(u)u.onclick=()=>{state.chats.splice(Math.min(i,state.chats.length),0,gone);save();render(true);$('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجعت المحادثة')};
   return}
- const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
+ const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;closeFind();const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
 wrap.addEventListener('click',async e=>{
  const s=e.target.closest('[data-s]');if(s){$('#in').value=SUGG[+s.dataset.s][2];autoGrow();$('#in').focus();return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
@@ -681,7 +727,7 @@ async function cp(t){try{await navigator.clipboard.writeText(t)}catch(e){const x
 $('#hq').addEventListener('input',e=>{state.q=e.target.value;renderHist()});
 $('#hq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';state.q='';renderHist();e.target.blur()}});
 $('#tg').onclick=()=>$('#app').classList.toggle('collapsed');$('#shade').onclick=()=>$('#app').classList.add('collapsed');
-$('#newc').onclick=()=>{if(state.busy)return;cancelEdit();state.cur=null;state.lastFiles=[];syncPvo();render(true);$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
+$('#newc').onclick=()=>{if(state.busy)return;cancelEdit();closeFind();state.cur=null;state.lastFiles=[];syncPvo();render(true);$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
 $('#setb').onclick=openSettings;
 $('#toolb').onclick=()=>$('#tools').classList.toggle('open');
 $('#tools').innerHTML=TOOLS.map((t,i)=>`<button data-t="${i}">${t[0]}</button>`).join('');
