@@ -222,6 +222,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .plan b{display:block;font-size:var(--fs-13);margin-bottom:7px;color:var(--tx)}
 .plan ul{margin:0;padding-inline-start:1.05em;color:var(--mut);line-height:1.75}
 .field{width:100%;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:var(--fs-13) var(--mono);direction:ltr;text-align:left;outline:0;transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
+.pfind{direction:rtl;text-align:right;font:var(--fs-13) var(--font)}
 .field:focus{border-color:rgba(76,194,241,.55);box-shadow:0 0 0 4px rgba(76,194,241,.09)}
 .mrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 #prjs{display:flex;flex-direction:column;gap:9px}
@@ -956,7 +957,7 @@ function projCard(o){
  const f=o.files,chips=f.slice(0,4).map(x=>'<span class="pf">'+esc(x.n)+'</span>').join('')+(f.length>4?'<span class="pf">+'+(f.length-4)+'</span>':'');
  const tag=o.tag?'<span class="ptag">'+esc(o.tag)+'</span>':'';
  const ren=o.ren?'<button class="pren" '+o.ren+' title="تسمية المشروع" aria-label="تسمية المشروع">'+IC.pen+'</button>':'';
- return '<div class="pcard"><div class="ptop"><span class="pdot">'+IC.folder+'</span><div style="flex:1;min-width:0">'
+ return '<div class="pcard" data-k="'+esc(String(o.key||o.name||'').toLowerCase())+'"><div class="ptop"><span class="pdot">'+IC.folder+'</span><div style="flex:1;min-width:0">'
   +'<div class="pnm">'+esc(o.name)+tag+'</div>'
   +'<div class="pmeta">'+impMeta(f)+' · '+ago(o.ts)+'</div></div>'+ren+'</div>'
   +'<div class="pfiles">'+chips+'</div><div class="pact">'+o.acts+'</div></div>';
@@ -1009,16 +1010,25 @@ function copyProject(name,files){
 function openProjects(){
  const ps=projList();
  const imps=IMPORTS.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
- const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,tag:'مستورد',ren:'data-impren="'+i+'"',
+ const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,tag:'مستورد',ren:'data-impren="'+i+'"',key:r.name+' '+(r.files||[]).map(f=>f.n).join(' '),
   acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impcopy="'+i+'">نسخة</button><button data-impdel="'+i+'">حذف</button>'})).join('');
- const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,ren:'data-pren="'+i+'"',
+ const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,ren:'data-pren="'+i+'"',key:(p.c.title||'')+' '+(p.f||[]).map(f=>f.n).join(' '),
   acts:'<button class="g" data-pv="'+i+'">معاينة</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-pcopy="'+i+'">نسخة</button><button data-open="'+i+'">افتح المحادثة</button>'})).join('');
  const total=imps.length+ps.length,sec=t=>'<div class="psec">'+t+'</div>';
- const body=(imps.length?sec('مشاريع مستوردة')+impCards:'')+(ps.length?sec('من المحادثات')+chatCards:'');
+ const body=(imps.length?'<div class="pgrp">'+sec('مشاريع مستوردة')+impCards+'</div>':'')+(ps.length?'<div class="pgrp">'+sec('من المحادثات')+chatCards+'</div>':'');
  modal('<div class="mh"><div class="mi">'+IC.folder+'</div><div><h3>مشاريعي</h3><p class="fmeta">'+(total?'كل مشروع محفوظ على جهازك — '+arCount(total,'مشروع واحد','مشروعين','مشاريع','مشروع'):'')+'</p></div></div>'
-  +'<div class="mb">'+(total?'<div id="prjs">'+body+'</div>':'<div class="pnone">لسه مفيش مشاريع.<br>اطلب أي حاجة من CodeMind — صفحة، لعبة، أداة — أو استورد مشروع ZIP، وهتلاقيه هنا.</div>')
+  +'<div class="mb">'+(total>2?'<input id="pfind" class="field pfind" placeholder="ابحث باسم المشروع أو اسم ملف" aria-label="ابحث في مشاريعي" style="margin-bottom:10px">':'')
+  +(total?'<div id="prjs">'+body+'</div><div id="pempty" class="pnone" style="display:none">مفيش مشروع بالاسم ده.</div>':'<div class="pnone">لسه مفيش مشاريع.<br>اطلب أي حاجة من CodeMind — صفحة، لعبة، أداة — أو استورد مشروع ZIP، وهتلاقيه هنا.</div>')
   +'<div class="mrow"><button id="pcls">إغلاق</button></div></div>');
  const box=$('#mc');
+ const pf=$('#pfind');
+ if(pf)pf.addEventListener('input',()=>{
+  const q=pf.value.trim().toLowerCase();let vis=0;
+  box.querySelectorAll('.pgrp').forEach(g=>{
+   let gv=0;
+   g.querySelectorAll('.pcard').forEach(cd=>{const hit=!q||(cd.dataset.k||'').indexOf(q)>=0;cd.style.display=hit?'':'none';if(hit)gv++});
+   g.style.display=gv?'':'none';vis+=gv});
+  const em=$('#pempty');if(em)em.style.display=vis?'none':''});
  box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pv,pr=ps[i];if(!pr)return;projOpen(pr);openPreview(pr.f,pr.c.title||'معاينة المشروع')});
  box.querySelectorAll('[data-zip]').forEach(b=>b.onclick=()=>{const pr=ps[+b.dataset.zip];if(!pr)return;
   dl(zip(pr.f),(shareName(pr.f).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+fw(pr.f.length))});
