@@ -222,6 +222,22 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .field{width:100%;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:var(--fs-13) var(--mono);direction:ltr;text-align:left;outline:0;transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
 .field:focus{border-color:rgba(76,194,241,.55);box-shadow:0 0 0 4px rgba(76,194,241,.09)}
 .mrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#prjs{display:flex;flex-direction:column;gap:9px}
+.pcard{display:flex;flex-direction:column;gap:9px;padding:13px 14px;border-radius:15px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line2);transition:border-color var(--t1) var(--ease),background var(--t1) var(--ease)}
+.pcard:hover{border-color:rgba(76,194,241,.35);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.028))}
+.ptop{display:flex;align-items:center;gap:10px;min-width:0}
+.pdot{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;background:rgba(76,194,241,.13);color:var(--blue);border:1px solid rgba(76,194,241,.22)}
+.pdot svg{width:17px;height:17px}
+.pnm{font-weight:600;font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta{color:var(--mut);font-size:var(--fs-11);margin-top:2px}
+.pfiles{display:flex;flex-wrap:wrap;gap:5px}
+.pf{font:var(--fs-11) var(--mono);color:var(--tx2);background:rgba(255,255,255,.055);border:1px solid var(--line2);border-radius:7px;padding:2px 7px;direction:ltr;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pact{display:flex;gap:7px;flex-wrap:wrap}
+.pact button{padding:8px 13px;font-size:var(--fs-12);border-radius:10px;background:var(--glass2);border:1px solid var(--line);color:var(--tx2);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
+.pact button:hover{background:rgba(255,255,255,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
+.pact button.g{background:var(--grad);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 8px 20px rgba(99,102,241,.28)}
+.pact button.g:hover{filter:brightness(1.08);color:#fff}
+.pnone{padding:24px 8px;text-align:center;color:var(--mut);font-size:var(--fs-13);line-height:2}
 .mrow button{padding:11px 17px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .mrow button:hover{background:var(--glass3);border-color:rgba(255,255,255,.16)}
 .mrow .g{background:var(--grad);border:0;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px rgba(99,102,241,.34)}
@@ -314,6 +330,7 @@ body.shared #pvs{background:#0b0a0d}
  <button class="sbtn primary" id="newc">＋ <span>محادثة جديدة</span></button>
  <button class="sbtn" id="toolb"><span class="ic" id="ic-toolb"></span><span>أدوات سريعة</span></button>
  <div id="tools"></div>
+ <button class="sbtn" id="prjb"><span class="ic" id="ic-prjb"></span><span>مشاريعي</span></button>
  <button class="sbtn" id="setb"><span class="ic" id="ic-setb"></span><span>الإعدادات</span></button>
  <div class="sec">المحادثات السابقة</div>
  <div id="hs"><input id="hq" type="search" placeholder="ابحث في المحادثات…" autocomplete="off"></div>
@@ -587,7 +604,8 @@ const IC={
  bolt:SV('<path d="M13 2.5 4.5 14H10l-1 7.5L18.5 10H13z"/>'),
  chip:SV('<rect x="7" y="7" width="10" height="10" rx="2.4"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>'),
  file:SV('<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/>'),
- gear:SV('<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.1M12 18.5v2.1M4.9 7.7l1.8 1M17.3 15.3l1.8 1M4.9 16.3l1.8-1M17.3 8.7l1.8-1"/>')};
+ gear:SV('<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.1M12 18.5v2.1M4.9 7.7l1.8 1M17.3 15.3l1.8 1M4.9 16.3l1.8-1M17.3 8.7l1.8-1"/>'),
+ folder:SV('<path d="M3 7.4A1.6 1.6 0 0 1 4.6 5.8h3.9l2.1 2.5h7.8A1.6 1.6 0 0 1 20 9.9v7.7a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 17.6z"/>')};
 const SUGG=[[IC.app,'ابنِ تطبيق كامل','ابنِ لي تطبيق ويب كامل لإدارة المهام (To-Do) بتصميم فخم، مع حفظ البيانات وتنزيل المشروع كملفات جاهزة.','تطبيق كامل جاهز للتنزيل'],
  [IC.bug,'أصلح خطأ برمجي','عندي خطأ في الكود. هلصقلك الكود ورسالة الخطأ: ادّيني السبب بالظبط والكود بعد الإصلاح كامل.','سبب الخطأ وكود مُصلَح'],
  [IC.design,'حوّل تصميم لكود','هرفعلك لقطة شاشة لواجهة. اكتبها لي HTML/CSS/JS كاملة ومطابقة للتصميم قدر الإمكان.','من صورة لواجهة جاهزة'],
@@ -723,6 +741,49 @@ function showFile(f){
  if(dlB)dlB.onclick=()=>dl(new Blob([f.c],{type:'text/plain'}),f.n.split('/').pop());
  if(clB)clB.onclick=closeModal;
 }
+function arCount(n,one,two,few,many){return n===1?one:n===2?two:((n>=3&&n<=10)?n+' '+few:n+' '+many)}
+function ago(ts){const d=Math.max(0,Date.now()-(ts||0)),m=Math.floor(d/6e4);
+ if(m<1)return 'دلوقتي';
+ if(m<60)return m===1?'من دقيقة':m===2?'من دقيقتين':'من '+m+' دقايق';
+ const h=Math.floor(m/60);if(h<24)return h===1?'من ساعة':h===2?'من ساعتين':'من '+h+' ساعات';
+ const dd=Math.floor(h/24);if(dd===1)return 'امبارح';if(dd===2)return 'من يومين';if(dd<30)return 'من '+dd+' يوم';
+ try{return new Date(ts).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}catch(e){return ''}}
+function projList(){
+ const out=[];
+ (state.chats||[]).forEach(c=>{
+  let f=(c.files&&c.files.length)?c.files:null;
+  if(!f){for(let i=(c.msgs||[]).length-1;i>=0;i--){const m=c.msgs[i];if(m.role!=='ai'||m.streaming||!m.content)continue;
+   const x=filesOf(m);if(x&&x.length){f=x;break}}}
+  if(f&&f.length)out.push({c,f});
+ });
+ return out;
+}
+function projOpen(p){
+ if(!p)return;cancelEdit();closeFind();
+ state.cur=p.c.id;state.lastFiles=p.f;syncPvo();render(true);closeModal();
+}
+function openProjects(){
+ const ps=projList();
+ const cards=ps.map((p,i)=>{
+  const ln=p.f.reduce((a,x)=>a+(((x.c||'').match(/\n/g)||[]).length+1),0);
+  const chips=p.f.slice(0,4).map(x=>'<span class="pf">'+esc(x.n)+'</span>').join('')+(p.f.length>4?'<span class="pf">+'+(p.f.length-4)+'</span>':'');
+  return '<div class="pcard"><div class="ptop"><span class="pdot">'+IC.folder+'</span><div style="flex:1;min-width:0">'
+   +'<div class="pnm">'+esc(p.c.title||'مشروع')+'</div>'
+   +'<div class="pmeta">'+arCount(p.f.length,'ملف واحد','ملفين','ملفات','ملف')+' · '+arCount(ln,'سطر واحد','سطرين','سطور','سطر')+' · '+ago(p.c.ts)+'</div></div></div>'
+   +'<div class="pfiles">'+chips+'</div>'
+   +'<div class="pact"><button class="g" data-pv="'+i+'">معاينة</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-open="'+i+'">افتح المحادثة</button></div></div>';
+ }).join('');
+ modal('<div class="mh"><div class="mi">'+IC.folder+'</div><div><h3>مشاريعي</h3><p class="fmeta">'+(ps.length?'كل مشروع عملته محفوظ على جهازك — '+arCount(ps.length,'مشروع واحد','مشروعين','مشاريع','مشروع'):'')+'</p></div></div>'
+  +'<div class="mb">'+(ps.length?'<div id="prjs">'+cards+'</div>':'<div class="pnone">لسه مفيش مشاريع.<br>اطلب أي حاجة من CodeMind — صفحة، لعبة، أداة — وهتلاقيها هنا جاهزة للمعاينة والتنزيل.</div>')
+  +'<div class="mrow"><button id="pcls">إغلاق</button></div></div>');
+ const box=$('#mc');
+ box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pv,pr=ps[i];if(!pr)return;projOpen(pr);openPreview(pr.f,pr.c.title||'معاينة المشروع')});
+ box.querySelectorAll('[data-zip]').forEach(b=>b.onclick=()=>{const pr=ps[+b.dataset.zip];if(!pr)return;
+  dl(zip(pr.f),(shareName(pr.f).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+pr.f.length+' ملف')});
+ box.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>projOpen(ps[+b.dataset.open]));
+ const cl=$('#pcls');if(cl)cl.onclick=closeModal;
+}
+$('#prjb').onclick=()=>{if(innerWidth<=820)$('#app').classList.add('collapsed');openProjects()};
 async function cp(t){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}}
 $('#hq').addEventListener('input',e=>{state.q=e.target.value;renderHist()});
 $('#hq').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';state.q='';renderHist();e.target.blur()}});
@@ -1192,7 +1253,7 @@ function regen(){if(state.busy)return;const c=cur();if(!c)return;
  const l=c.msgs[c.msgs.length-1];if(l&&l.role==='assistant')c.msgs.pop();const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);render(true);stream(c,am)}
 /* ---------- icons ---------- */
 const put=(id,svg)=>{const e=document.getElementById(id);if(e)e.innerHTML=svg};
-put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfile',IC.clip);put('ic-bdeep',IC.chip);put('ic-setb',IC.gear);
+put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfile',IC.clip);put('ic-bdeep',IC.chip);put('ic-setb',IC.gear);put('ic-prjb',IC.folder);
 /* ---------- boot ---------- */
 (async()=>{
  if(/^#p=[dr][\w-]+$/.test(location.hash)){
@@ -1202,7 +1263,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
   if(shared&&shared.length)openShared(shared);else openShareError();
  }
  if(innerWidth<=820){$('#app').classList.add('collapsed');$('#in').placeholder='اكتب طلبك البرمجي…'}
- state.chats.forEach(c=>c.msgs.forEach(m=>{if(m.streaming){m.streaming=false}}));
+ state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
  state.cur=state.chats[0]?state.chats[0].id:null;
  if(state.cur&&!state.chats[0].msgs.length)state.cur=null;
  render(true);
