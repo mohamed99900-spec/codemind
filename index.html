@@ -774,7 +774,13 @@ async function addZip(f,slot){
  if(!made.length)throw new Error('empty');
  const at=state.atts.indexOf(slot);
  state.atts.splice(at>=0?at:state.atts.length,1,...made);
- toast('فككت المشروع: '+added+' ملف'+(skipped?' ('+skipped+' اتجاهل)':''));
+ const hasH=made.some(x=>/\.html?$/i.test(x.name));
+ if(hasH){
+  state.lastFiles=made.map(x=>({n:x.name,c:x.full||x.text||''}));syncPvo();
+  toastAct('<span>فككت المشروع: '+added+' ملف'+(skipped?' ('+skipped+' اتجاهل)':'')+'</span><button id="zipPv">معاينة المشروع</button>',7000);
+  const zb=document.getElementById('zipPv');
+  if(zb)zb.onclick=()=>{$('#toast').classList.remove('on');$('#toast').innerHTML='';openPreview(state.lastFiles,shareName(state.lastFiles)||'معاينة المشروع')};
+ } else toast('فككت المشروع: '+added+' ملف'+(skipped?' ('+skipped+' اتجاهل)':''));
 }
 async function addFiles(fs){for(const f of fs){if(state.atts.length>=maxFiles()){toast('الحد 10 ملفات في الرسالة');break}
  const a={id:uid(),name:f.name||'image.png',kind:'file',busy:true};state.atts.push(a);renderAtts();
