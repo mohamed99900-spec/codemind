@@ -278,7 +278,7 @@ body.shared .sbtn.pri{background:var(--grad);border:0;color:#fff}
 body.shared .sbtn svg{width:14px;height:14px}
 body.shared #pvs{background:#0b0a0d}
 @media(max-width:520px){body.shared #pvfl span{display:none}body.shared #pvfl{width:34px;padding:0;justify-content:center}}
-#toast{position:fixed;bottom:112px;left:50%;transform:translateX(-50%) translateY(16px);padding:10px 19px;border-radius:30px;background:rgba(24,20,32,.96);border:1px solid rgba(76,194,241,.4);box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease);z-index:200;pointer-events:none;font-size:var(--fs-13)}
+#toast{position:fixed;bottom:112px;left:50%;width:max-content;max-width:calc(100vw - 28px);transform:translateX(-50%) translateY(16px);padding:10px 19px;border-radius:30px;background:rgba(24,20,32,.96);border:1px solid rgba(76,194,241,.4);box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease);z-index:200;pointer-events:none;font-size:var(--fs-13)}
 #toast{display:flex;align-items:center;gap:8px}#toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}#toast button{padding:5px 12px;border-radius:20px;border:0;background:var(--grad);color:#fff;font:600 12px var(--sans);cursor:pointer}
 #shade{display:none}
 /* ---------- responsive ---------- */
@@ -383,8 +383,9 @@ const SALT='cm-2026-mf-v1';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},2200)}
-function toastAct(html,ms){const e=$('#toast');e.innerHTML=html;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
+function toastPos(){const e=$('#toast'),d=$('#dock');if(e&&d)e.style.bottom=(d.offsetHeight+14)+'px'}
+function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},2200)}
+function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
 /* ---------- helpers ---------- */
 function h53(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
@@ -392,6 +393,7 @@ function modal(html){$('#mc').innerHTML=html;$('#mo').classList.add('open')}
 function closeModal(){$('#mo').classList.remove('open')}
 $('#mo').addEventListener('click',e=>{if(e.target.id==='mo')closeModal()});
 let IMPORTS=[];
+let TRASH=[];
 const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:'',editAt:null};
 function save(){LS.set('cm_chats',state.chats.slice(0,60))}
 const chatById=id=>state.chats.find(c=>c.id===id);
@@ -540,7 +542,7 @@ function shareName(files){
 function sharedFilesModal(files){
  const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
   return '<button class="sfrow" data-i="'+i+'"><span class="sfn">'+esc(f.n)+'</span><span class="sfm">'+lines+' سطر · '+fmtLen(f.c.length)+'</span><span class="sfa">›</span></button>'}).join('');
- modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملفات المشروع</h3><p class="fmeta">'+files.length+' ملف — دوس على أي ملف تشوف الكود بتاعه</p></div></div>'
+ modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملفات المشروع</h3><p class="fmeta">'+fw(files.length)+' — دوس على أي ملف تشوف الكود بتاعه</p></div></div>'
   +'<div class="mb"><div class="sflist">'+rows+'</div><div class="mrow"><button class="g" id="sfzip">تنزيل ZIP</button><button id="sfcls">إغلاق</button></div></div>');
  const box=$('#mc');
  box.querySelectorAll('.sfrow').forEach(b=>{b.onclick=()=>{const f=files[+b.dataset.i];if(f)showFile(f,false,{arr:true})}});
@@ -558,7 +560,7 @@ function sharedListPage(files,nm){
  +'button:hover{background:rgba(255,255,255,.11);border-color:rgba(76,194,241,.4)}'
  +'.fn{flex:1;min-width:0;font:600 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
  +'.fm{flex:none;color:#8b8499;font-size:11.5px}.ar{flex:none;color:#8b8499}'
- +'</style></head><body><h1>'+esc(nm)+'</h1><p class="sub">'+files.length+' ملف — المشروع ده مفيهوش صفحة HTML للمعاينة، فتقدر تقرا الكود أو تنزّله ZIP.</p><ul>'+rows+'</ul>'
+ +'</style></head><body><h1>'+esc(nm)+'</h1><p class="sub">'+fw(files.length)+' — المشروع ده مفيهوش صفحة HTML للمعاينة، فتقدر تقرا الكود أو تنزّله ZIP.</p><ul>'+rows+'</ul>'
  +'<script>document.addEventListener("click",function(e){var b=e.target.closest("button[data-i]");if(!b)return;try{parent.postMessage({cm:"shfile",i:+b.dataset.i},"*")}catch(x){}});<\/script>'
  +'</body></html>';
 }
@@ -713,8 +715,11 @@ $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');
   const i=state.chats.findIndex(c=>c.id===d.dataset.del);if(i<0)return;const gone=state.chats[i];
   state.chats.splice(i,1);if(state.cur===gone.id){state.cur=null;state.lastFiles=[];syncPvo()}
   save();render(true);
+  const tr=pushTrash({kind:'chat',item:gone});
   toastAct('<span>اتمسحت المحادثة</span><button id="undoDel">تراجع</button>',6000);
-  const u=document.getElementById('undoDel');if(u)u.onclick=()=>{state.chats.splice(Math.min(i,state.chats.length),0,gone);save();render(true);$('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجعت المحادثة')};
+  const u=document.getElementById('undoDel');if(u)u.onclick=()=>{state.chats.splice(Math.min(i,state.chats.length),0,gone);save();render(true);
+   const k=TRASH.indexOf(tr);if(k>=0){TRASH.splice(k,1);saveTrash()}
+   $('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجعت المحادثة')};
   return}
  const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;closeFind();const cc=chatById(h.dataset.id);state.lastFiles=(cc&&cc.files)||[];syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
 wrap.addEventListener('click',async e=>{
@@ -795,6 +800,7 @@ function showFile(f,edit,src){
  if(clB)clB.onclick=closeModal;
 }
 function arCount(n,one,two,few,many){return n===1?one:n===2?two:((n>=3&&n<=10)?n+' '+few:n+' '+many)}
+function fw(n){return arCount(n,'ملف واحد','ملفين','ملفات','ملف')}
 function ago(ts){const d=Math.max(0,Date.now()-(ts||0)),m=Math.floor(d/6e4);
  if(m<1)return 'دلوقتي';
  if(m<60)return m===1?'من دقيقة':m===2?'من دقيقتين':'من '+m+' دقايق';
@@ -842,6 +848,33 @@ function projCard(o){
   +'<div class="pmeta">'+impMeta(f)+' · '+ago(o.ts)+'</div></div></div>'
   +'<div class="pfiles">'+chips+'</div><div class="pact">'+o.acts+'</div></div>';
 }
+function saveTrash(){while(TRASH.length>15)TRASH.pop();
+ try{localStorage.setItem('cm_trash',JSON.stringify(TRASH))}catch(e){
+  while(TRASH.length>1){TRASH.pop();try{localStorage.setItem('cm_trash',JSON.stringify(TRASH));return}catch(e2){}}}}
+function pushTrash(o){const t=Object.assign({ts:Date.now()},o);TRASH.unshift(t);saveTrash();return t}
+function openTrash(){
+ const hd='<div class="mh"><div class="mi">'+IC.folder+'</div><div><h3>المحذوفات</h3><p class="fmeta">'+(TRASH.length?arCount(TRASH.length,'حاجة واحدة','حاجتين','حاجات','حاجة')+' — ترجّعها بضغطة':'مفيش حاجة ممسوحة')+'</p></div></div>';
+ if(!TRASH.length){modal(hd+'<div class="mb"><div class="pnone">أي محادثة أو مشروع تمسحه بييجي هنا، وتقدر ترجّعه في أي وقت.</div><div class="mrow"><button id="tcls">إغلاق</button></div></div>');$('#tcls').onclick=closeModal;return}
+ const rows=TRASH.map((t,i)=>{
+  const isChat=t.kind==='chat';
+  const name=isChat?((t.item&&t.item.title)||'محادثة'):((t.item&&t.item.name)||'مشروع');
+  const n=isChat?((t.item&&t.item.msgs)?t.item.msgs.length:0):((t.item&&t.item.files)?t.item.files.length:0);
+  const meta=(isChat?'محادثة · '+arCount(n,'رسالة واحدة','رسالتين','رسايل','رسالة'):'مشروع مستورد · '+arCount(n,'ملف واحد','ملفين','ملفات','ملف'))+' · '+ago(t.ts);
+  return '<div class="pcard"><div class="ptop"><span class="pdot">'+(isChat?IC.app:IC.folder)+'</span><div style="flex:1;min-width:0"><div class="pnm">'+esc(name)+'</div><div class="pmeta">'+meta+'</div></div></div><div class="pact"><button class="g" data-undo="'+i+'">رجّعه</button><button data-kill="'+i+'">امسحه نهائي</button></div></div>'}).join('');
+ modal(hd+'<div class="mb"><div id="prjs">'+rows+'</div><div class="mrow"><button id="tcls">إغلاق</button></div></div>');
+ const box=$('#mc');
+ box.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.undo,t=TRASH[i];if(!t)return;
+  if(t.kind==='chat'){
+   if(!t.item.id||state.chats.some(c=>c.id===t.item.id))toast('المحادثة دي موجودة أصلاً');
+   else{state.chats.push(t.item);state.chats.sort((x,y)=>(y.ts||0)-(x.ts||0));save()}}
+  else{const nm=t.item.name||'مشروع مستورد';const ex=IMPORTS.find(x=>x.name===nm);
+   if(ex)ex.files=t.item.files;else IMPORTS.unshift(t.item);saveImports()}
+  TRASH.splice(i,1);saveTrash();render(true);openTrash();toast('رجع تاني')});
+ box.querySelectorAll('[data-kill]').forEach(b=>b.onclick=()=>{const i=+b.dataset.kill;if(!TRASH[i])return;
+  if(!confirm('تمسحه نهائي؟ مش هينفع ترجعه.'))return;
+  TRASH.splice(i,1);saveTrash();openTrash();toast('اتمسح نهائي')});
+ const cl=$('#tcls');if(cl)cl.onclick=closeModal;
+}
 function openProjects(){
  const ps=projList();
  const imps=IMPORTS.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -857,15 +890,20 @@ function openProjects(){
  const box=$('#mc');
  box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pv,pr=ps[i];if(!pr)return;projOpen(pr);openPreview(pr.f,pr.c.title||'معاينة المشروع')});
  box.querySelectorAll('[data-zip]').forEach(b=>b.onclick=()=>{const pr=ps[+b.dataset.zip];if(!pr)return;
-  dl(zip(pr.f),(shareName(pr.f).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+pr.f.length+' ملف')});
+  dl(zip(pr.f),(shareName(pr.f).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+fw(pr.f.length))});
  box.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>projOpen(ps[+b.dataset.open]));
  box.querySelectorAll('[data-impv]').forEach(b=>b.onclick=()=>{const r=imps[+b.dataset.impv];if(!r)return;
   state.lastFiles=r.files;syncPvo();closeModal();openPreview(r.files,r.name)});
  box.querySelectorAll('[data-impzip]').forEach(b=>b.onclick=()=>{const r=imps[+b.dataset.impzip];if(!r)return;
-  dl(zip(r.files),(r.name.replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+r.files.length+' ملف')});
+  dl(zip(r.files),(r.name.replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+fw(r.files.length))});
  box.querySelectorAll('[data-impdel]').forEach(b=>b.onclick=()=>{const r=imps[+b.dataset.impdel];if(!r)return;
-  if(!confirm('تحذف «'+r.name+'» من الجهاز؟'))return;
-  IMPORTS=IMPORTS.filter(x=>x.id!==r.id);saveImports();openProjects();toast('اتحذف المشروع')});
+  IMPORTS=IMPORTS.filter(x=>x.id!==r.id);saveImports();
+  const tr=pushTrash({kind:'imp',item:r});openProjects();
+  toastAct('<span>اتشال المشروع من القائمة</span><button id="undoImp">تراجع</button>',7000);
+  const ub=document.getElementById('undoImp');
+  if(ub)ub.onclick=()=>{if(!IMPORTS.some(x=>x.id===r.id)){IMPORTS.unshift(r);saveImports()}
+   const k=TRASH.indexOf(tr);if(k>=0){TRASH.splice(k,1);saveTrash()}
+   $('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجع المشروع')}});
  const cl=$('#pcls');if(cl)cl.onclick=closeModal;
 }
 $('#prjb').onclick=()=>{if(innerWidth<=820)$('#app').classList.add('collapsed');openProjects()};
@@ -970,10 +1008,10 @@ async function addZip(f,slot){
  if(hasH){
   state.lastFiles=made.map(x=>({n:x.name,c:x.full||x.text||''}));syncPvo();
   addImport((f.name||'').replace(/\.zip$/i,'')||shareName(state.lastFiles)||'مشروع مستورد',state.lastFiles);
-  toastAct('<span>فككت المشروع: '+added+' ملف'+(skipped?' ('+skipped+' اتجاهل)':'')+'</span><button id="zipPv">معاينة المشروع</button>',7000);
+  toastAct('<span>فككت المشروع: '+fw(added)+(skipped?' ('+skipped+' اتجاهل)':'')+'</span><button id="zipPv">معاينة المشروع</button>',7000);
   const zb=document.getElementById('zipPv');
   if(zb)zb.onclick=()=>{$('#toast').classList.remove('on');$('#toast').innerHTML='';openPreview(state.lastFiles,shareName(state.lastFiles)||'معاينة المشروع')};
- } else toast('فككت المشروع: '+added+' ملف'+(skipped?' ('+skipped+' اتجاهل)':''));
+ } else toast('فككت المشروع: '+fw(added)+(skipped?' ('+skipped+' اتجاهل)':''));
 }
 async function addFiles(fs){for(const f of fs){if(state.atts.length>=maxFiles()){toast('الحد 10 ملفات في الرسالة');break}
  const a={id:uid(),name:f.name||'image.png',kind:'file',busy:true};state.atts.push(a);renderAtts();
@@ -1250,7 +1288,7 @@ function openSettings(){
   <p class="devnote" id="gks">${has?'مفتاحك محفوظ على الجهاز ده.':''}</p>
   <div class="mrow"><button class="g" id="gksave">حفظ</button>${has?'<button id="gkdel">مسح مفتاحي</button>':''}<button id="gdeep">${state.deep?'الوضع العميق: شغال':'الوضع العميق: متوقف'}</button><button id="gwipe">مسح المحادثات</button><button id="gcls">إغلاق</button></div>
   <p class="devnote" style="margin-top:16px">نسخة احتياطية: كل محادثاتك في ملف واحد تنزّله، وترجّعه على أي جهاز تاني (الموبايل أو الويب).</p>
-  <div class="mrow" style="margin-top:8px"><button id="gbk">تنزيل نسخة احتياطية</button><button id="grst">استعادة من ملف</button></div>
+  <div class="mrow" style="margin-top:8px"><button id="gbk">تنزيل نسخة احتياطية</button><button id="grst">استعادة من ملف</button><button id="gtrash">المحذوفات${TRASH.length?' ('+TRASH.length+')':''}</button></div>
   <p class="devnote" style="margin-top:14px">CodeMind من صنع محمد فرج · كل بياناتك ومحادثاتك محفوظة على جهازك بس.</p>
  </div>`);
  $('#gcls').onclick=closeModal;
@@ -1259,7 +1297,8 @@ function openSettings(){
  $('#gdeep').onclick=e=>{state.deep=!state.deep;LS.set('cm_deep',state.deep);e.target.textContent=state.deep?'الوضع العميق: شغال':'الوضع العميق: متوقف'};
  $('#gbk').onclick=()=>{if(!state.chats.length){toast('مفيش محادثات تنزّل نسخة منها');return}backupAll()};
  $('#grst').onclick=()=>$('#rfile').click();
- $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات والمشاريع المستوردة من الجهاز. متأكد؟ (خد نسخة احتياطية الأول لو محتاجها)'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);IMPORTS=[];saveImports();closeModal();render(true);toast('اتمسحت المحادثات')};
+ $('#gtrash').onclick=openTrash;
+ $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات والمشاريع المستوردة من الجهاز. متأكد؟ (خد نسخة احتياطية الأول لو محتاجها)'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);IMPORTS=[];saveImports();TRASH=[];saveTrash();closeModal();render(true);toast('اتمسحت المحادثات')};
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
  let parts=1,cont=false,waits=0,stall=0,prev=0,contMsg='',fixes=0,tightened=false,waited=0;
@@ -1357,6 +1396,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  }
  if(innerWidth<=820){$('#app').classList.add('collapsed');$('#in').placeholder='اكتب طلبك البرمجي…'}
  IMPORTS=(LS.get('cm_imports',[])||[]).filter(x=>x&&Array.isArray(x.files)&&x.files.length);
+ TRASH=(LS.get('cm_trash',[])||[]).filter(x=>x&&x.kind&&x.item);
  state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
  state.cur=state.chats[0]?state.chats[0].id:null;
  if(state.cur&&!state.chats[0].msgs.length)state.cur=null;
