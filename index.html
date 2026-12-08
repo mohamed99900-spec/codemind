@@ -688,7 +688,7 @@ function msgHtml(m,i,last){
  return `<div class="msg ai" data-i="${i}" data-err="${esc(m.err||'')}"><div class="av">CM</div><div class="body"><div class="md">${inner}</div>${pj}${acts}</div></div>`}
 function fitBottom(){const d=document.getElementById('dock'),w=document.querySelector('.wrap');if(d&&w)w.style.paddingBottom=(d.offsetHeight+30)+'px'}
 window.addEventListener('resize',()=>setTimeout(fitBottom,60));
-function render(stick){const c=cur();const near=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<140;
+function render(stick){try{syncDraft()}catch(e){}const c=cur();const near=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<140;
  if(!c||!c.msgs.length){wrap.innerHTML=welcome();$('#ttl').textContent='محادثة جديدة';setTimeout(fitBottom,0)}
  else{wrap.innerHTML=c.msgs.map((m,i)=>msgHtml(m,i,i===c.msgs.length-1)).join('');$('#ttl').textContent=c.title}
  if(!c||!c.msgs.length)chatEl.scrollTop=0;else if(stick||near)chatEl.scrollTop=chatEl.scrollHeight;
@@ -1220,7 +1220,23 @@ $('#tools').innerHTML=TOOLS.map((t,i)=>`<button data-t="${i}">${t[0]}</button>`)
 $('#tools').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;$('#in').value=TOOLS[+b.dataset.t][1];autoGrow();$('#in').focus();if(innerWidth<=820)$('#app').classList.add('collapsed')};
 $('#bdeep').onclick=()=>{state.deep=!state.deep;LS.set('cm_deep',state.deep);toast(state.deep?'الوضع العميق شغال':'الوضع العميق متوقف')};
 const inp=$('#in');function autoGrow(){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,220)+'px'}
+let draftKey=null,draftT=null,draftToast=false;
+function draftId(){return (state&&state.cur)||'new'}
+function draftSave(k,v){try{if(v)localStorage.setItem('cm_d:'+k,v);else localStorage.removeItem('cm_d:'+k)}catch(e){}}
+function syncDraft(){
+ const el=document.getElementById('in');if(!el)return;
+ const id=draftId();if(draftKey===id)return;
+ if(draftKey!==null)draftSave(draftKey,el.value);
+ draftKey=id;
+ let v='';try{v=localStorage.getItem('cm_d:'+id)||''}catch(e){}
+ el.value=v;
+ try{el.style.height='auto';el.style.height=Math.min(el.scrollHeight,220)+'px'}catch(e){}
+ if(v&&!draftToast){draftToast=true;toast('رجّعت مسودتك اللي كنت بتكتبها')}
+}
 inp.addEventListener('input',autoGrow);
+inp.addEventListener('input',()=>{clearTimeout(draftT);draftT=setTimeout(()=>draftSave(draftKey!=null?draftKey:draftId(),inp.value),350)});
+window.addEventListener('pagehide',()=>{try{draftSave(draftKey!=null?draftKey:draftId(),inp.value)}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)try{draftSave(draftKey!=null?draftKey:draftId(),inp.value)}catch(e){}});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&innerWidth>820){e.preventDefault();onSend()}});
 $('#send').onclick=onSend;
 $('#bimg').onclick=()=>$('#fimg').click();$('#bfile').onclick=()=>$('#ffile').click();
@@ -1672,7 +1688,7 @@ async function onSend(){if(state.busy){stopGen();return}
  const um={role:'user',content:txt||'حلل المرفقات دي.',atts:atts.map(a=>({name:a.name,thumb:a.thumb})),api:(txt||'حلل المرفقات دي وقولي إيه المطلوب تعمله بيها.')+atts.map(a=>attToApi(a,txt||'')).join('')};
  c.msgs.push(um);if(c.msgs.length===1)c.title=(txt||atts[0]&&atts[0].name||'محادثة').slice(0,42);c.ts=Date.now();
  state.chats=[c,...state.chats.filter(x=>x!==c)];
- inp.value='';autoGrow();state.atts=[];renderAtts();
+ inp.value='';autoGrow();try{draftSave(draftKey!=null?draftKey:draftId(),'')}catch(e){}state.atts=[];renderAtts();
  const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);save();renderAppend();stream(c,am)}
 async function contLast(){const c=cur();if(!c)return;const m=c.msgs[c.msgs.length-1];
  if(!m||m.role!=='assistant'||!m.content)return;
