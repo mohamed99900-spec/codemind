@@ -168,6 +168,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj .fl .fbn{display:block;width:100%;text-align:left;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid transparent;font:inherit;color:inherit;cursor:pointer;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
 .proj .fl .fbn:hover{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
 .fcod{margin:0;padding:14px;border-radius:13px;background:#07070B;border:1px solid var(--line);font:12.5px/1.65 var(--mono);color:#D7DEEA;max-height:52vh;overflow:auto;tab-size:2}
+.fcod.wrap{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.pren.on{color:var(--blue);background:rgba(76,194,241,.14);border-color:rgba(76,194,241,.35)}
 .fsr{display:flex;align-items:center;gap:6px;margin-bottom:9px}
 .fsin{flex:1;min-width:0;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:12.5px var(--font);outline:0;direction:rtl;transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
 .fsin:focus{border-color:rgba(76,194,241,.45);box-shadow:0 0 0 3px rgba(76,194,241,.1)}
@@ -783,6 +785,7 @@ const IC={
  perf:SV('<path d="M13 2.5 4.5 14H10l-1 7.5L18.5 10H13z"/>'),
  shield:SV('<path d="M12 3.2 20 6v6.2c0 4.6-3.3 7.6-8 8.6-4.7-1-8-4-8-8.6V6z"/><path d="M9 12.2l2.2 2.2 4-4.2"/>'),
  swap:SV('<path d="M4 8.5h13M14 5l3.5 3.5L14 12M20 15.5H7M10 12 6.5 15.5 10 19"/>'),
+ wrap:SV('<path d="M4 7h16"/><path d="M4 12h9.5a3 3 0 0 1 0 6H11"/><path d="M13 15.6 10.8 18l2.2 2.4"/>'),
  tools:SV('<rect x="3.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.7"/>'),
  img:SV('<rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17.5l4.5-4.5 3.5 3.5 3-3 4.5 4.5"/>'),
  clip:SV('<path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l7.8-7.8a3.1 3.1 0 0 1 4.4 4.4l-7.8 7.8a1.6 1.6 0 0 1-2.2-2.2l7.2-7.2"/>'),
@@ -1167,7 +1170,7 @@ function showFile(f,edit,src){
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
   :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
  const srch=edit||lines<=30?'':`<div class="fsr"><input id="fsq" class="fsin" placeholder="دوّر جوه الملف…" aria-label="دوّر جوه الملف"><span id="fsc" class="fsn2"></span><button id="fsp" class="fsb" title="اللي قبله">‹</button><button id="fsn" class="fsb" title="اللي بعده">›</button></div>`;
- const penB=edit?'':`<button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
+ const penB=edit?'':`<button class="pren" id="fwr" title="يلف السطور الطويلة" aria-label="يلف السطور الطويلة">${IC.wrap}</button><button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
  +`<div class="mb">`+srch+body
  +`<div class="mrow">`+btns+`</div></div>`);
@@ -1193,6 +1196,12 @@ function showFile(f,edit,src){
  if(dlB)dlB.onclick=()=>dl(new Blob([f.c],{type:'text/plain'}),f.n.split('/').pop());
  if(clB)clB.onclick=closeModal;
  if(!edit)wireFileSearch(f);
+ if(!edit){
+  const pre=$('#fcode')?$('#fcode').parentNode:null,wr=$('#fwr');
+  const setWrap=on=>{if(pre)pre.classList.toggle('wrap',!!on);if(wr)wr.classList.toggle('on',!!on);LS.set('cm_wrap',!!on)};
+  setWrap(LS.get('cm_wrap',false));
+  if(wr)wr.onclick=()=>{const on=!(pre&&pre.classList.contains('wrap'));setWrap(on);toast(on?'السطور الطويلة بتتلف':'السطور الطويلة بتتمدد')};
+ }
 }
 function wireFileSearch(f){
  const sq=$('#fsq'),code=$('#fcode'),cnt=$('#fsc');if(!sq||!code||!cnt)return;
