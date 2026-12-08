@@ -168,6 +168,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj .fl .fbn{display:block;width:100%;text-align:left;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid transparent;font:inherit;color:inherit;cursor:pointer;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
 .proj .fl .fbn:hover{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
 .fcod{margin:0;padding:14px;border-radius:13px;background:#07070B;border:1px solid var(--line);font:12.5px/1.65 var(--mono);color:#D7DEEA;max-height:52vh;overflow:auto;tab-size:2}
+.fsr{display:flex;align-items:center;gap:6px;margin-bottom:9px}
+.fsin{flex:1;min-width:0;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:12.5px var(--font);outline:0;direction:rtl;transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
+.fsin:focus{border-color:rgba(76,194,241,.45);box-shadow:0 0 0 3px rgba(76,194,241,.1)}
+.fsn2{flex:none;min-width:56px;text-align:center;font:600 11.5px var(--font);color:var(--mut)}
+.fsb{flex:none;width:30px;height:30px;border-radius:9px;background:var(--glass2);border:1px solid var(--line);color:var(--tx2);font:600 15px/1 var(--font);cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}
+.fsb:hover{background:rgba(76,194,241,.14);color:var(--tx)}
+mark.fh{background:rgba(251,191,36,.26);color:#ffe9a8;border-radius:3px}
+mark.fh.cur{background:#fbbf24;color:#1a1200}
 .fmeta{font:var(--fs-12) var(--mono);color:var(--tx2);margin:0 0 10px}
 .fedt{width:100%;min-height:42vh;max-height:56vh;padding:12px 13px;border-radius:13px;background:#0B0A0D;border:1px solid var(--line);color:var(--tx);font:12.5px/1.65 var(--mono);direction:ltr;text-align:left;resize:vertical;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;tab-size:2}
 .fedt:focus{border-color:rgba(76,194,241,.5);box-shadow:0 0 0 3px rgba(76,194,241,.12)}
@@ -1143,13 +1151,14 @@ function showFile(f,edit,src){
  const lines=(f.c.match(/\n/g)||[]).length+1;
  const body=edit
   ?`<textarea id="fedt" class="fedt" dir="ltr" spellcheck="false">${esc(f.c)}</textarea>`
-  :`<pre class="fcod" dir="ltr"><code>${esc(f.c)}</code></pre>`;
+  :`<pre class="fcod" dir="ltr"><code id="fcode">${esc(f.c)}</code></pre>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
   :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
+ const srch=edit||lines<=30?'':`<div class="fsr"><input id="fsq" class="fsin" placeholder="دوّر جوه الملف…" aria-label="دوّر جوه الملف"><span id="fsc" class="fsn2"></span><button id="fsp" class="fsb" title="اللي قبله">‹</button><button id="fsn" class="fsb" title="اللي بعده">›</button></div>`;
  const penB=edit?'':`<button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
- +`<div class="mb">`+body
+ +`<div class="mb">`+srch+body
  +`<div class="mrow">`+btns+`</div></div>`);
  if(edit){
   const ok=$('#fok'),cn=$('#fcan'),ta=$('#fedt');
@@ -1172,6 +1181,33 @@ function showFile(f,edit,src){
  if(edB)edB.onclick=()=>showFile(f,true,src);
  if(dlB)dlB.onclick=()=>dl(new Blob([f.c],{type:'text/plain'}),f.n.split('/').pop());
  if(clB)clB.onclick=closeModal;
+ if(!edit)wireFileSearch(f);
+}
+function wireFileSearch(f){
+ const sq=$('#fsq'),code=$('#fcode'),cnt=$('#fsc');if(!sq||!code||!cnt)return;
+ let idx=0,tm=null;
+ const paint=()=>{
+  const q=sq.value.trim().toLowerCase(),txt=String(f.c||'');
+  if(!q){code.innerHTML=esc(txt);cnt.textContent='';idx=0;return}
+  const low=txt.toLowerCase();let out='',pos=0,total=0;
+  while(total<500){const i=low.indexOf(q,pos);if(i<0)break;
+   out+=esc(txt.slice(pos,i))+'<mark class="fh">'+esc(txt.slice(i,i+q.length))+'</mark>';
+   pos=i+q.length;total++}
+  out+=esc(txt.slice(pos));code.innerHTML=out;
+  const marks=code.querySelectorAll('mark.fh');
+  if(!total){cnt.textContent='مفيش نتائج';idx=0;return}
+  if(idx<0)idx=total-1;if(idx>=total)idx=0;
+  marks.forEach((m,i)=>m.classList.toggle('cur',i===idx));
+  cnt.textContent=(idx+1)+' من '+total;
+  const cur=marks[idx];if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'center'});
+ };
+ sq.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{idx=0;paint()},140)});
+ sq.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();if(e.shiftKey)idx--;else idx++;paint()}
+  else if(e.key==='Escape'){e.preventDefault();sq.value='';paint()}});
+ const nx=$('#fsn'),pr=$('#fsp');
+ if(nx)nx.onclick=()=>{idx++;paint()};
+ if(pr)pr.onclick=()=>{idx--;paint()};
 }
 function arCount(n,one,two,few,many){return n===1?one:n===2?two:((n>=3&&n<=10)?n+' '+few:n+' '+many)}
 function fw(n){return arCount(n,'ملف واحد','ملفين','ملفات','ملف')}
