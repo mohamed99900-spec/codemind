@@ -313,7 +313,7 @@ button.pf:hover{background:rgba(76,194,241,.16);border-color:rgba(76,194,241,.4)
 #pvb:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.2)}
 #pvb:active{transform:scale(.96)}
 @media(max-width:560px){#pvh.hback #pvt{display:none}#pvh.hback #pvb{grid-area:tt;justify-self:start;width:auto}}
-@media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px 34px;grid-template-areas:"tt ls nx nv" "in in go go" "vw vw vw vw";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvls{grid-area:ls;width:34px;height:34px}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{grid-area:vw;display:flex;width:100%;height:32px;box-sizing:border-box;padding:2px}#pvw button{flex:1;height:100%;padding:0;font-size:12px}}
+@media(max-width:560px){#pvh{display:grid;grid-template-columns:1fr 34px 34px 34px 34px;grid-template-areas:"tt rs ls nx nv" "in in go go go" "vw vw vw vw vw";gap:6px;padding:8px 10px;align-items:center}#pvh #pvt{grid-area:tt;max-width:none;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pvr{grid-area:rs;width:34px;height:34px}#pvls{grid-area:ls;width:34px;height:34px}#pvx{grid-area:nx;width:34px;height:34px}#pvn{grid-area:nv;width:34px;height:34px}#pve{grid-area:in;min-width:0;padding:8px 10px;font-size:12.5px;width:100%}#pvi{grid-area:go;width:100%;height:34px;padding:0 8px;font-size:12.5px}#pvw{grid-area:vw;display:flex;width:100%;height:32px;box-sizing:border-box;padding:2px}#pvw button{flex:1;height:100%;padding:0;font-size:12px}}
 /* ---------- shared link view (recipient) ---------- */
 body.shared{overflow:hidden;background:#0b0a0d}
 body.shared #app,body.shared #dock,body.shared #shade,body.shared #pvx,body.shared #pve,body.shared #pvi,body.shared #pvw,body.shared #pvls{display:none!important}
@@ -412,7 +412,7 @@ body.shared #pvs{background:#0b0a0d}
 <input type="file" id="ffile" multiple hidden accept=".zip,.py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
-<div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvls" title="ملفات المشروع"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/></svg></button><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
+<div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvr" title="شغّل المشروع من الأول"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01"/><path d="M20.5 4.2v5.3h-5.3"/></svg></button><button class="ib" id="pvls" title="ملفات المشروع"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/></svg></button><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="toast"></div>
 <script>
 (()=>{
@@ -593,6 +593,17 @@ $('#pverrb').onclick=()=>{const err=state.pverr||'';if(!err)return;if(state.busy
  $('#pve').value='المعاينة طلعت الخطأ ده وقت التشغيل: '+err+' — صلّح الكود خالص وابعت المشروع كامل شغال من أول مرة.';
  $('#pverr').classList.remove('on');iteratePreview()};
 $('#pvi').onclick=()=>iteratePreview();
+$('#pvr').onclick=()=>{
+ const files=state.lastFiles||[];
+ if(!files.length){toast('مفيش مشروع في المحادثة دي');return}
+ const nm=pvStack[pvStack.length-1]||((pickEntry(files)||{}).n);
+ const p=pvPaint(files,nm);
+ if(!p){toast('مش قادر أشغّل المشروع');return}
+ const fr=$('#pvf');fr.srcdoc='';
+ setTimeout(()=>{fr.srcdoc=p.h},30);
+ if($('#pverr'))$('#pverr').classList.remove('on');state.pverr='';
+ toast('المشروع شغال من الأول')
+};
 $('#pve').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();iteratePreview()}});
 const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
 async function pipe(data,stream){const r=new Response(new Blob([data]).stream().pipeThrough(stream));return new Uint8Array(await r.arrayBuffer())}
