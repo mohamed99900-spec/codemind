@@ -195,6 +195,23 @@ mark.fh.cur{background:#fbbf24;color:#1a1200}
 .gbar.inf button{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.28);color:#DDF1FB}
 .gbar.inf button:hover{background:rgba(76,194,241,.18);border-color:rgba(76,194,241,.42)}
 #fdt{color:#F3D9A4}
+#spw{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,rgba(248,113,113,.16),rgba(248,113,113,.07));border-bottom:1px solid rgba(248,113,113,.4);color:#FCA5A5;font-size:var(--fs-12);line-height:1.55}
+#spw span{flex:1;min-width:0}
+#spw button{flex:none;padding:7px 12px;border-radius:9px;background:#F87171;color:#1a0505;font:700 11.5px var(--font);cursor:pointer;transition:filter var(--t1) var(--ease)}
+#spw button:hover{filter:brightness(1.08)}
+.stbox{margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);box-shadow:var(--hi)}
+.strow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:var(--fs-12);color:var(--tx2)}
+.strow b{font-size:var(--fs-12);color:var(--tx);font-weight:700}
+.stbar{height:7px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden;margin:9px 0 0;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.stbar>i{display:block;height:100%;border-radius:7px;background:var(--grad);transition:width var(--t2) var(--ease)}
+.stbar.hot>i{background:linear-gradient(135deg,#FBBF24,#F87171)}
+.stparts{margin-top:6px}
+.stpart{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:var(--fs-12);color:var(--tx2)}
+.stpart:last-child{border-bottom:0}
+.stpart span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stpart em{font-size:var(--fs-11);color:var(--mut);font-style:normal;flex:none}
+.stnote{margin:10px 0 0;font-size:var(--fs-12);line-height:1.6;color:#F3D9A4}
+.stnote.bad{color:#FCA5A5}
 #gks:empty{display:none}
 .sflist{display:flex;flex-direction:column;gap:7px;max-height:44vh;overflow:auto;margin:0 0 4px}
 .sfrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--tx);text-align:start;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
@@ -445,7 +462,7 @@ const pkey=()=>{try{return String(LS.get('cm_groq','')||'').trim()}catch(e){retu
 const gkey=()=>pkey()||_bk();
 const PUBLIC_BASE=''; // يتحدد لو التطبيق مش على رابط http
 const SALT='cm-2026-mf-v1';
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
@@ -467,7 +484,20 @@ let HIST=[];
 let SNAPS=[];
 let lastSF={files:null,editable:true};
 const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:'',editAt:null};
-function save(){LS.set('cm_chats',state.chats.slice(0,60))}
+function save(){const ok=LS.set('cm_chats',state.chats.slice(0,60));if(!ok)spaceWarn();else spaceClear()}
+function spaceWarn(){state.spaceFull=true;spaceBanner()}
+function spaceClear(){if(!state.spaceFull)return;state.spaceFull=false;spaceBanner()}
+function spaceBanner(){
+ let el=$('#spw');
+ if(!state.spaceFull){if(el)el.remove();return}
+ if(el)return;
+ el=document.createElement('div');el.id='spw';
+ el.innerHTML='<span>المساحة اتملت — الرسايل الجديدة مش بتتحفظ.</span><button id="spwb">افتح المساحة</button>';
+ const main=document.getElementById('main');
+ if(!main)return;
+ main.prepend(el);
+ const sb=$('#spwb');if(sb)sb.onclick=storageModal;
+}
 const chatById=id=>state.chats.find(c=>c.id===id);
 function newChat(){const c={id:uid(),title:'محادثة جديدة',msgs:[],ts:Date.now()};state.chats.unshift(c);state.cur=c.id;return c}
 function cur(){return chatById(state.cur)}
@@ -1892,6 +1922,32 @@ function restoreAll(file){
  r.readAsText(file);
 }
 $('#rfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)restoreAll(f)};
+const LS_LIMIT=5*1024*1024;
+const LS_LABELS={'cm_chats':'المحادثات','cm_snaps':'نسخ المشاريع','cm_hist':'سجل تعديلات الملفات','cm_trash':'المحذوفات','cm_imports':'المشاريع المستوردة','cm_edraft':'مسودات تعديل الملفات','cm_deep':'إعدادات','cm_wrap':'إعدادات','cm_pvw':'إعدادات','cm_groq':'مفتاحك'};
+function lsParts(){
+ const out=[];let other=0;
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const b=((localStorage.getItem(k)||'').length+k.length)*2;const l=LS_LABELS[k];if(l)out.push({k,l,b});else other+=b}}catch(e){}
+ out.sort((a,b)=>b.b-a.b);if(other>0)out.push({k:'',l:'حاجات تانية',b:other});return out}
+function lsTotal(){return lsParts().reduce((t,p)=>t+p.b,0)}
+function fmtB(b){return b<1024?b+' بايت':b<1048576?Math.round(b/1024)+' كيلو':(b/1048576).toFixed(1)+' ميجا'}
+function spaceBox(){
+ const tot=lsTotal(),pct=Math.min(100,Math.round(tot/LS_LIMIT*100)),hot=pct>=85;
+ return '<div class="stbox"><div class="strow"><span>المساحة المستخدمة</span><b>'+fmtB(tot)+' · '+pct+'٪</b></div><div class="stbar'+(hot?' hot':'')+'"><i style="width:'+Math.max(pct,2)+'%"></i></div>'+(hot?'<p class="stnote bad">قربت تتملي — لو وصلت 100٪ الرسايل الجديدة مش هتتحفظ.</p>':'')+'</div><div class="mrow" style="margin-top:8px"><button id="stmore">تفاصيل المساحة</button></div>'}
+function storageModal(){
+ const parts=lsParts(),tot=lsTotal(),pct=Math.min(100,Math.round(tot/LS_LIMIT*100)),hot=pct>=85;
+ const rows=parts.map(p=>'<div class="stpart"><span>'+esc(p.l)+'</span><em>'+fmtB(p.b)+'</em></div>').join('')||'<div class="stpart"><span>مفيش بيانات محفوظة</span><em>0</em></div>';
+ const hasDraft=Object.keys(LS.get('cm_edraft',{})).length>0;
+ modal('<div class="mh"><div class="mi">'+IC.gear+'</div><div><h3>المساحة</h3><p>≈ '+fmtB(tot)+' من '+fmtB(LS_LIMIT)+' · '+pct+'٪</p></div></div>'
+ +'<div class="mb"><div class="stbox"><div class="strow"><span>المستخدم</span><b>'+fmtB(tot)+'</b></div><div class="stbar'+(hot?' hot':'')+'"><i style="width:'+Math.max(pct,2)+'%"></i></div>'
+ +(hot?'<p class="stnote bad">المساحة قربت تتملي. لو وصلت 100٪ الرسايل الجديدة مش هتتحفظ — امسح حاجة من اللي تحت.</p>':'<p class="stnote">بياناتك كلها على الجهاز. المتصفح بيدي التطبيق حوالي 5 ميجا.</p>')
+ +'</div><div class="stparts">'+rows+'</div>'
+ +'<div class="mrow">'+(HIST.length?'<button id="sthist">امسح سجل التعديلات ('+HIST.length+')</button>':'')+(SNAPS.length?'<button id="stsnap">امسح نسخ المشاريع ('+SNAPS.length+')</button>':'')+(TRASH.length?'<button id="sttrash">امسح المحذوفات ('+TRASH.length+')</button>':'')+(hasDraft?'<button id="stdraft">امسح المسودات</button>':'')+'<button class="g" id="stcls">إغلاق</button></div></div>');
+ $('#stcls').onclick=closeModal;
+ const hb=$('#sthist');if(hb)hb.onclick=()=>{HIST=[];localStorage.removeItem('cm_hist');toast('اتمسح سجل التعديلات');storageModal()};
+ const sb=$('#stsnap');if(sb)sb.onclick=()=>{if(!confirm('هتمسح كل نسخ المشاريع المحفوظة. متأكد؟'))return;SNAPS=[];localStorage.removeItem('cm_snaps');toast('اتمسحت نسخ المشاريع');storageModal()};
+ const tb=$('#sttrash');if(tb)tb.onclick=()=>{if(!confirm('هتمسح المحذوفات نهائي؟'))return;TRASH=[];localStorage.removeItem('cm_trash');toast('اتمسحت المحذوفات');storageModal()};
+ const db=$('#stdraft');if(db)db.onclick=()=>{localStorage.removeItem('cm_edraft');toast('اتمسحت المسودات');storageModal()};
+}
 function openSettings(){
  const has=!!pkey();
  const hd=`<div class="mh"><div class="mi">${IC.gear}</div><div><h3>الإعدادات</h3><p>مجاني بالكامل — من غير حدود رسائل ولا اشتراك.</p></div></div>`;
@@ -1903,6 +1959,7 @@ function openSettings(){
   <div class="mrow"><button class="g" id="gksave">حفظ</button>${has?'<button id="gkdel">مسح مفتاحي</button>':''}<button id="gdeep">${state.deep?'الوضع العميق: شغال':'الوضع العميق: متوقف'}</button><button id="gwipe">مسح المحادثات</button><button id="gcls">إغلاق</button></div>
   <p class="devnote" style="margin-top:16px">نسخة احتياطية: كل محادثاتك في ملف واحد تنزّله، وترجّعه على أي جهاز تاني (الموبايل أو الويب).</p>
   <div class="mrow" style="margin-top:8px"><button id="gbk">تنزيل نسخة احتياطية</button><button id="grst">استعادة من ملف</button><button id="gtrash">المحذوفات${TRASH.length?' ('+TRASH.length+')':''}</button></div>
+  ${spaceBox()}
   <p class="devnote" style="margin-top:14px">CodeMind من صنع محمد فرج · كل بياناتك ومحادثاتك محفوظة على جهازك بس.</p>
  </div>`);
  $('#gcls').onclick=closeModal;
@@ -1912,6 +1969,7 @@ function openSettings(){
  $('#gbk').onclick=()=>{if(!state.chats.length){toast('مفيش محادثات تنزّل نسخة منها');return}backupAll()};
  $('#grst').onclick=()=>$('#rfile').click();
  $('#gtrash').onclick=openTrash;
+ const stm=$('#stmore');if(stm)stm.onclick=storageModal;
  $('#gwipe').onclick=()=>{if(!confirm('هتمسح كل المحادثات والمشاريع المستوردة من الجهاز. متأكد؟ (خد نسخة احتياطية الأول لو محتاجها)'))return;state.chats=[];state.cur=null;LS.set('cm_chats',[]);IMPORTS=[];saveImports();TRASH=[];saveTrash();closeModal();render(true);toast('اتمسحت المحادثات')};
 }
 async function stream(c,m){const ctrl=new AbortController();state.abort=ctrl;state.busy=true;setBtn();
