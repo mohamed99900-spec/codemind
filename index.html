@@ -232,6 +232,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .plan ul{margin:0;padding-inline-start:1.05em;color:var(--mut);line-height:1.75}
 .field{width:100%;padding:12px 14px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:var(--fs-13) var(--mono);direction:ltr;text-align:left;outline:0;transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
 .pfind{direction:rtl;text-align:right;font:var(--fs-13) var(--font)}
+.srow{display:flex;align-items:center;gap:6px;margin:0 0 9px;flex-wrap:wrap}
+.slab{font-size:var(--fs-11);color:var(--mut);margin-inline-end:2px}
+.srt{padding:7px 12px;border-radius:9px;font-size:var(--fs-12);background:var(--glass2);border:1px solid var(--line);color:var(--tx2);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
+.srt:hover{border-color:rgba(76,194,241,.35)}
+.srt.on{background:rgba(76,194,241,.16);border-color:rgba(76,194,241,.45);color:var(--tx);font-weight:600}
 .field:focus{border-color:rgba(76,194,241,.55);box-shadow:0 0 0 4px rgba(76,194,241,.09)}
 .mrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 #prjs{display:flex;flex-direction:column;gap:9px}
@@ -419,6 +424,7 @@ function modal(html){$('#mc').innerHTML=html;$('#mo').classList.add('open')}
 function closeModal(){$('#mo').classList.remove('open')}
 $('#mo').addEventListener('click',e=>{if(e.target.id==='mo')closeModal()});
 let IMPORTS=[];
+let PSORT='new';
 let TRASH=[];
 let HIST=[];
 const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:'',editAt:null};
@@ -1135,8 +1141,10 @@ function codeHits(files,q){
  return out
 }
 function openProjects(){
- const ps=projList();
- const imps=IMPORTS.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+ const byName=(a,b)=>String(a||'').localeCompare(String(b||''),'ar');
+ const byTime=(a,b,dir)=>dir==='old'?((a||0)-(b||0)):((b||0)-(a||0));
+ const ps=projList().sort((a,b)=>PSORT==='name'?byName(a.c.title,b.c.title):byTime(a.c.ts,b.c.ts,PSORT));
+ const imps=IMPORTS.slice().sort((a,b)=>PSORT==='name'?byName(a.name,b.name):byTime(a.ts,b.ts,PSORT));
  const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,fi:'imp:'+i,tag:'مستورد',ren:'data-impren="'+i+'"',key:r.name+' '+(r.files||[]).map(f=>f.n).join(' '),
   acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-pfl="imp:'+i+'">الملفات</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impcopy="'+i+'">نسخة</button><button data-impdel="'+i+'">حذف</button>'})).join('');
  const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,fi:'chat:'+i,ren:'data-pren="'+i+'"',key:(p.c.title||'')+' '+(p.f||[]).map(f=>f.n).join(' '),
@@ -1144,10 +1152,13 @@ function openProjects(){
  const total=imps.length+ps.length,sec=t=>'<div class="psec">'+t+'</div>';
  const body=(imps.length?'<div class="pgrp">'+sec('مشاريع مستوردة')+impCards+'</div>':'')+(ps.length?'<div class="pgrp">'+sec('من المحادثات')+chatCards+'</div>':'');
  modal('<div class="mh"><div class="mi">'+IC.folder+'</div><div><h3>مشاريعي</h3><p class="fmeta">'+(total?'كل مشروع محفوظ على جهازك — '+arCount(total,'مشروع واحد','مشروعين','مشاريع','مشروع'):'')+'</p></div></div>'
-  +'<div class="mb">'+(total>2?'<input id="pfind" class="field pfind" placeholder="ابحث باسم المشروع أو اسم ملف أو جوه الكود" aria-label="ابحث في مشاريعي" style="margin-bottom:10px">':'')
+  +'<div class="mb">'+(total>1?'<div class="srow"><span class="slab">ترتيب</span>'+[['new','الأحدث'],['old','الأقدم'],['name','الاسم']].map(x=>'<button class="srt'+(PSORT===x[0]?' on':'')+'" data-srt="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>':'')
+  +(total>2?'<input id="pfind" class="field pfind" placeholder="ابحث باسم المشروع أو اسم ملف أو جوه الكود" aria-label="ابحث في مشاريعي" style="margin-bottom:10px">':'')
   +(total?'<div id="prjs">'+body+'</div><div id="pempty" class="pnone" style="display:none">مفيش مشروع بالاسم ده.</div>':'<div class="pnone">لسه مفيش مشاريع.<br>اطلب أي حاجة من CodeMind — صفحة، لعبة، أداة — أو استورد مشروع ZIP، وهتلاقيه هنا.</div>')
   +'<div class="mrow"><button id="pcls">إغلاق</button></div></div>');
  const box=$('#mc');
+ box.querySelectorAll('[data-srt]').forEach(b=>b.onclick=()=>{
+  PSORT=b.dataset.srt||'new';try{LS.set('cm_sort',PSORT)}catch(e){}openProjects()});
  const pf=$('#pfind');
  if(pf){
   const em0=$('#pempty');const emTxt=em0?em0.textContent:'';
@@ -1728,6 +1739,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  if(innerWidth<=820){$('#app').classList.add('collapsed');$('#in').placeholder='اكتب طلبك البرمجي…'}
  IMPORTS=(LS.get('cm_imports',[])||[]).filter(x=>x&&Array.isArray(x.files)&&x.files.length);
  TRASH=(LS.get('cm_trash',[])||[]).filter(x=>x&&x.kind&&x.item);
+ PSORT=String(LS.get('cm_sort','new')||'new');if(['new','old','name'].indexOf(PSORT)<0)PSORT='new';
  HIST=(LS.get('cm_hist',[])||[]).filter(x=>x&&x.s&&x.n&&typeof x.c==='string');
  state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
  state.cur=state.chats[0]?state.chats[0].id:null;
