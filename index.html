@@ -183,6 +183,18 @@ mark.fh.cur{background:#fbbf24;color:#1a1200}
 .fmeta{font:var(--fs-12) var(--mono);color:var(--tx2);margin:0 0 10px}
 .fedt{width:100%;min-height:42vh;max-height:56vh;padding:12px 13px;border-radius:13px;background:#0B0A0D;border:1px solid var(--line);color:var(--tx);font:12.5px/1.65 var(--mono);direction:ltr;text-align:left;resize:vertical;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;tab-size:2}
 .fedt:focus{border-color:rgba(76,194,241,.5);box-shadow:0 0 0 3px rgba(76,194,241,.12)}
+.gbar{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin:0 0 11px;padding:11px 13px;border-radius:12px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.34);color:#F3D9A4;font-size:var(--fs-12);line-height:1.65;animation:gbin var(--t2) var(--ease)}
+@keyframes gbin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.gbar .gt{min-width:0}
+.gbar .gt b{color:#FFE6AE;font-weight:700;word-break:break-all}
+.gbar .gb{display:flex;gap:8px;flex-wrap:wrap}
+.gbar button{flex:0 0 auto;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#F6E7C8;font:600 12px var(--font);cursor:pointer;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
+.gbar button:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24)}
+.gbar button.g{background:var(--grad);border:0;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px rgba(99,102,241,.3)}
+.gbar.inf{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.32);color:#BFE6F8}
+.gbar.inf button{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.28);color:#DDF1FB}
+.gbar.inf button:hover{background:rgba(76,194,241,.18);border-color:rgba(76,194,241,.42)}
+#fdt{color:#F3D9A4}
 #gks:empty{display:none}
 .sflist{display:flex;flex-direction:column;gap:7px;max-height:44vh;overflow:auto;margin:0 0 4px}
 .sfrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--tx);text-align:start;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
@@ -444,9 +456,10 @@ function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.cla
 /* ---------- helpers ---------- */
 function h53(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
-function modal(html){$('#mc').innerHTML=html;$('#mo').classList.add('open')}
-function closeModal(){$('#mo').classList.remove('open')}
-$('#mo').addEventListener('click',e=>{if(e.target.id==='mo')closeModal()});
+let beforeClose=null;
+function modal(html){beforeClose=null;$('#mc').innerHTML=html;$('#mo').classList.add('open')}
+function closeModal(){$('#mo').classList.remove('open');beforeClose=null}
+$('#mo').addEventListener('click',e=>{if(e.target.id==='mo'){if(beforeClose&&beforeClose()===false)return;closeModal()}});
 let IMPORTS=[];
 let PSORT='new';
 let TRASH=[];
@@ -1174,18 +1187,46 @@ function showFile(f,edit,src){
   :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
  const srch=edit||lines<=30?'':`<div class="fsr"><input id="fsq" class="fsin" placeholder="دوّر جوه الملف…" aria-label="دوّر جوه الملف"><span id="fsc" class="fsn2"></span><button id="fsp" class="fsb" title="اللي قبله">‹</button><button id="fsn" class="fsb" title="اللي بعده">›</button></div>`;
  const penB=edit?'':`<button class="pren" id="fwr" title="يلف السطور الطويلة" aria-label="يلف السطور الطويلة">${IC.wrap}</button><button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
- modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
+ modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · <span id="fdt">بتعدّل دلوقتي</span>':''}</p></div></div>`
  +`<div class="mb">`+srch+body
  +`<div class="mrow">`+btns+`</div></div>`);
  if(edit){
   const ok=$('#fok'),cn=$('#fcan'),ta=$('#fedt');
-  if(ta){ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0;
+  const dkey=projScope()+'|'+f.n;
+  const drafts=()=>LS.get('cm_edraft',{});
+  const setDraft=v=>{const d=drafts();if(v==null||v===f.c)delete d[dkey];else d[dkey]=v;LS.set('cm_edraft',d)};
+  const row=$('#mc .mrow'),fdt=$('#fdt');
+  const dropBars=()=>{['fedbar','fedraft'].forEach(k=>{const b=$('#'+k);if(b)b.remove()});if(row)row.style.display=''};
+  const markDirty=()=>{if(fdt)fdt.textContent=ta.value===f.c?'بتعدّل دلوقتي':'فيه تعديل مش محفوظ'};
+  const doSave=()=>{const v=ta.value;if(v===f.c){toast('مفيش تغيير');return}
+   if(writeFileBack(f.n,v,src&&src.mi!=null?src.mi:null,src)){setDraft(null);toast('اتحفظ التعديل في المشروع');render(true);showFile({n:f.n,c:v},false,src)}};
+  const askSave=()=>{dropBars();
+   const b=document.createElement('div');b.className='gbar';b.id='fedbar';
+   b.innerHTML='<div class="gt">فيه تعديل مش محفوظ في <b>'+esc(f.n)+'</b> — تحفظه قبل ما تقفل؟</div><div class="gb"><button class="g" id="edg1">احفظ التعديل</button><button id="edg3">ارجع للتعديل</button><button id="edg2">سيبه</button></div>';
+   if(row){row.style.display='none';row.parentNode.insertBefore(b,row)}else document.querySelector('#mc .mb').prepend(b);
+   $('#edg1').onclick=doSave;
+   $('#edg2').onclick=()=>{setDraft(null);closeModal();toast('اتلغى التعديل')};
+   $('#edg3').onclick=dropBars};
+  const leave=()=>{if(ta.value===f.c){setDraft(null);beforeClose=null;showFile(f,false,src);return}askSave()};
+  if(ta){const dd=drafts()[dkey];
+   ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0;
+   if(typeof dd==='string'&&dd!==f.c){
+    ta.value=dd;markDirty();
+    const b=document.createElement('div');b.className='gbar inf';b.id='fedraft';
+    b.innerHTML='<div class="gt">رجّعت تعديل مش محفوظ من آخر مرة ('+fmtLen(dd.length)+' حرف).</div><div class="gb"><button id="edd2">تمام</button><button id="edd1">امسحه وابدأ من المحفوظ</button></div>';
+    if(row)row.parentNode.insertBefore(b,row);else document.querySelector('#mc .mb').prepend(b);
+    $('#edd1').onclick=()=>{ta.value=f.c;setDraft(null);markDirty();const x=$('#fedraft');if(x)x.remove();toast('رجعت للنسخة المحفوظة')};
+    $('#edd2').onclick=()=>{const x=$('#fedraft');if(x)x.remove()};
+   } else if(typeof dd==='string'){setDraft(null)}
+   let dts=0;
+   ta.addEventListener('input',()=>{markDirty();clearTimeout(dts);dts=setTimeout(()=>setDraft(ta.value),350)});
    ta.addEventListener('keydown',e=>{
     if(e.key==='Tab'){e.preventDefault();const a=ta.selectionStart,b2=ta.selectionEnd;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(b2);ta.selectionStart=ta.selectionEnd=a+2}
-    else if(e.key==='Escape'){e.preventDefault();showFile(f,false,src)}})}
-  if(ok)ok.onclick=()=>{const v=ta.value;if(v===f.c){toast('مفيش تغيير');return}
-   if(writeFileBack(f.n,v,src&&src.mi!=null?src.mi:null,src)){toast('اتحفظ التعديل في المشروع');render(true);showFile({n:f.n,c:v},false,src)}};
-  if(cn)cn.onclick=()=>showFile(f,false,src);
+    else if(e.key==='Escape'){e.preventDefault();leave()}
+    else if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();doSave()}});
+   beforeClose=()=>{if(ta.value===f.c){setDraft(null);return true}askSave();return false}};
+  if(ok)ok.onclick=doSave;
+  if(cn)cn.onclick=leave;
   const eq=$('#feq'),er=$('#fer'),ec=$('#fec'),en=$('#fen'),ea=$('#fea'),rr=$('#ferRow');
   if(eq&&ta){
    const count=()=>{const q=eq.value;if(!q){ec.textContent='';if(rr)rr.style.display='none';return}
