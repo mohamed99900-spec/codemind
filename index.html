@@ -183,6 +183,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .hmeta{flex:1;min-width:0;color:var(--mut);font-size:var(--fs-11);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hrow button{flex:none;padding:7px 12px;border-radius:9px;font-size:var(--fs-11);background:var(--glass2);border:1px solid var(--line);color:var(--tx2);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
 .hrow button:hover{background:rgba(76,194,241,.14);border-color:rgba(76,194,241,.35);color:var(--tx)}
+.dwrap{max-height:46vh;overflow:auto;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line2);padding:8px 6px}
+.dl{display:flex;gap:8px;align-items:flex-start;font:var(--fs-11) var(--mono);padding:1px 4px;border-radius:5px}
+.dl .ds{flex:none;width:10px;text-align:center;color:var(--mut)}
+.dl code{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word;background:none;padding:0;color:var(--tx2)}
+.dl.add{background:rgba(34,197,94,.13)}.dl.add code{color:#9ff0bd}
+.dl.del{background:rgba(239,68,68,.13)}.dl.del code{color:#ffb4b4}
+.dl.same code{color:var(--mut)}
+.dct{direction:ltr;display:inline-flex;gap:5px;margin-inline-start:6px;vertical-align:middle}
+.dct b{font-weight:700;font-size:11.5px;padding:1px 6px;border-radius:6px}
+.dct .ca{color:#7fe0a5;background:rgba(47,208,120,.15)}
+.dct .cd{color:#ff9b9b;background:rgba(255,90,90,.15)}
+.dgap{font-size:var(--fs-11);color:var(--mut);text-align:center;padding:3px 0;opacity:.75}
 .proj .pb{display:flex;gap:8px;flex-wrap:wrap}
 .proj .pb button{padding:9px 15px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .proj .pb button:hover{border-color:rgba(76,194,241,.4)}
@@ -922,13 +934,59 @@ function deleteProjectFile(name){
  const ub=document.getElementById('undoFile');if(ub)ub.onclick=undo;
  return true
 }
+function diffOps(A,B){
+ const n=A.length,m=B.length;
+ if(!n&&!m)return [];
+ if(n*m>400000)return null;
+ const w=m+1,dp=new Uint16Array((n+1)*w);
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
+  dp[i*w+j]=A[i]===B[j]?dp[(i+1)*w+j+1]+1:Math.max(dp[(i+1)*w+j],dp[i*w+j+1]);
+ const ops=[];let i=0,j=0;
+ while(i<n&&j<m){
+  if(A[i]===B[j]){ops.push({t:' ',s:A[i]});i++;j++}
+  else if(dp[(i+1)*w+j]>=dp[i*w+j+1]){ops.push({t:'-',s:A[i]});i++}
+  else{ops.push({t:'+',s:B[j]});j++}
+ }
+ while(i<n)ops.push({t:'-',s:A[i++]});
+ while(j<m)ops.push({t:'+',s:B[j++]});
+ return ops
+}
+function diffHtml(ops){
+ const keep=new Array(ops.length).fill(false);
+ ops.forEach((o,i)=>{if(o.t!==' '){for(let k=Math.max(0,i-2);k<=Math.min(ops.length-1,i+2);k++)keep[k]=true}});
+ let out='',skip=0;
+ for(let i=0;i<ops.length;i++){
+  if(!keep[i]){skip++;continue}
+  if(skip){out+='<div class="dgap">… '+skip+' سطر زي ما هو …</div>';skip=0}
+  const o=ops[i],cls=o.t==='+'?'add':(o.t==='-'?'del':'same');
+  out+='<div class="dl '+cls+'"><span class="ds">'+(o.t===' '?'':esc(o.t))+'</span><code dir="ltr">'+(esc(o.s)||'&nbsp;')+'</code></div>';
+ }
+ if(skip)out+='<div class="dgap">… '+skip+' سطر زي ما هو …</div>';
+ return out
+}
+function diffModal(f,h,src){
+ const now=(()=>{const v=currentCodeOf(f.n);return v==null?f.c:v})();
+ const A=String(h.c||'').split('\n'),B=String(now||'').split('\n');
+ const ops=diffOps(A,B);
+ const add=ops?ops.filter(o=>o.t==='+').length:0,del=ops?ops.filter(o=>o.t==='-').length:0;
+ const head=`<div class="mh"><div class="mi">${IC.swap}</div><div style="flex:1;min-width:0"><h3>الفرق بين النسخة القديمة والحالية</h3><p class="fmeta">${esc(f.n)} · نسخة ${esc(ago(h.ts))}${ops?('<span class="dct"><b class="ca">+'+add+'</b><b class="cd">−'+del+'</b></span>'):''}</p></div></div>`;
+ const body=ops
+  ?`<div class="dwrap">${diffHtml(ops)||'<div class="pnone">مفيش فرق — النسختين زي بعض.</div>'}</div>`
+  :`<div class="pnone">الملف كبير (${arCount(B.length,'سطر واحد','سطرين','سطور','سطر')}) والمقارنة الكاملة تقيلة على المتصفح.<br>النسخة القديمة ${arCount(A.length,'سطر واحد','سطرين','سطور','سطر')} · الحالية ${arCount(B.length,'سطر واحد','سطرين','سطور','سطر')}.</div>`;
+ modal(head+`<div class="mb">`+body+`<div class="mrow"><button class="g" id="drev">رجّع النسخة القديمة</button><button id="dcls">رجوع</button></div></div>`);
+ const rv=$('#drev'),cl=$('#dcls');
+ if(rv)rv.onclick=()=>{if(writeFileBack(f.n,h.c,src&&src.mi!=null?src.mi:null,src)){render(true);showFile({n:f.n,c:h.c},false,src);toast('رجعت للنسخة دي')}};
+ if(cl)cl.onclick=()=>histModal(f,src);
+}
 function histModal(f,src){
  const hs=histAll(projScope(),f.n);
  const rows=hs.map((h,i)=>{const ln=(h.c.match(/\n/g)||[]).length+1;
-  return '<div class="hrow"><span class="htime">'+esc(ago(h.ts))+'</span><span class="hmeta">'+arCount(ln,'سطر واحد','سطرين','سطور','سطر')+' · '+fmtLen(h.c.length)+'</span><button data-h="'+i+'">رجّع دي</button></div>'}).join('');
+  return '<div class="hrow"><span class="htime">'+esc(ago(h.ts))+'</span><span class="hmeta">'+arCount(ln,'سطر واحد','سطرين','سطور','سطر')+' · '+(h.c.length<1000?h.c.length+' حرف':fmtLen(h.c.length))+'</span><button data-cmp="'+i+'">قارن</button><button data-h="'+i+'">رجّع دي</button></div>'}).join('');
  modal(`<div class="mh"><div class="mi">${IC.swap}</div><div style="flex:1;min-width:0"><h3>سجل التعديلات</h3><p class="fmeta">${esc(f.n)} · ${arCount(hs.length,'نسخة واحدة محفوظة','نسختين محفوظتين','نسخ محفوظة','نسخة محفوظة')}</p></div></div>`
  +`<div class="mb"><div class="sflist">${rows||'<div class="pnone">مفيش نسخ قديمة للملف ده لسه.</div>'}</div><div class="mrow"><button id="hcls">إغلاق</button></div></div>`);
  const box=$('#mc');
+ box.querySelectorAll('[data-cmp]').forEach(b=>b.onclick=()=>{
+  const h=hs[+b.dataset.cmp];if(h)diffModal(f,h,src)});
  box.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
   const h=hs[+b.dataset.h];if(!h)return;
   if(writeFileBack(f.n,h.c,src&&src.mi!=null?src.mi:null,src)){
