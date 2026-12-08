@@ -439,6 +439,8 @@ let IMPORTS=[];
 let PSORT='new';
 let TRASH=[];
 let HIST=[];
+let SNAPS=[];
+let lastSF={files:null,editable:true};
 const state={chats:LS.get('cm_chats',[]),cur:null,busy:false,abort:null,atts:[],deep:LS.get('cm_deep',false),q:'',editAt:null};
 function save(){LS.set('cm_chats',state.chats.slice(0,60))}
 const chatById=id=>state.chats.find(c=>c.id===id);
@@ -605,15 +607,80 @@ function shareName(files){
  return 'مشروع';
 }
 function sharedFilesModal(files,editable){
+ lastSF={files:files,editable:editable};
  const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
   return '<button class="sfrow" data-i="'+i+'"><span class="sfn">'+esc(f.n)+'</span><span class="sfm">'+lines+' سطر · '+fmtLen(f.c.length)+'</span><span class="sfa">›</span></button>'}).join('');
  modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملفات المشروع</h3><p class="fmeta">'+fw(files.length)+' — دوس على أي ملف تشوف الكود بتاعه</p></div></div>'
-  +'<div class="mb"><div class="sflist">'+rows+'</div><div class="mrow">'+(editable?'<button class="g" id="sfnew">ملف جديد</button>':'<button class="g" id="sfzip">تنزيل ZIP</button>')+(editable?'<button id="sfzip">تنزيل ZIP</button>':'')+'<button id="sfcls">إغلاق</button></div></div>');
+  +'<div class="mb"><div class="sflist">'+rows+'</div>'+(editable?'<div class="mrow" style="margin-top:8px"><button class="g" id="sfsnap">احفظ نسخة من المشروع</button><button id="sfsnaps">نسخ المشروع'+(snapsOf(projScope()).length?' ('+snapsOf(projScope()).length+')':'')+'</button></div>':'')+'<div class="mrow">'+(editable?'<button class="g" id="sfnew">ملف جديد</button>':'<button class="g" id="sfzip">تنزيل ZIP</button>')+(editable?'<button id="sfzip">تنزيل ZIP</button>':'')+'<button id="sfcls">إغلاق</button></div></div>');
  const box=$('#mc');
  box.querySelectorAll('.sfrow').forEach(b=>{b.onclick=()=>{const f=files[+b.dataset.i];if(f)showFile(f,false,{arr:true})}});
  const nw=$('#sfnew');if(nw)nw.onclick=()=>newFileModal(files);
  const z=$('#sfzip');if(z)z.onclick=()=>dl(zip(files),(shareName(files).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');
  const c=$('#sfcls');if(c)c.onclick=closeModal;
+ const sp=$('#sfsnap');if(sp)sp.onclick=()=>{const s=takeSnap();if(s){toast('اتحفظت نسخة من المشروع');sharedFilesModal(files,editable)}};
+ const sq=$('#sfsnaps');if(sq)sq.onclick=()=>snapsModal();
+}
+function saveSnaps(){
+ const dump=()=>JSON.stringify(SNAPS);
+ try{localStorage.setItem('cm_snaps',dump())}
+ catch(e){let g=0;while(SNAPS.length>1&&g++<10){SNAPS.pop();try{localStorage.setItem('cm_snaps',dump());return}catch(e2){}}toast('المساحة اتملت — مفيش مكان للنسخة')}
+}
+function snapsOf(scope){return SNAPS.filter(s=>s.s===(scope||''))}
+function snapChars(){let t=0;SNAPS.forEach(s=>s.files.forEach(f=>t+=(f.c||'').length));return t}
+function pushSnap(scope,title,files){
+ const s={id:uid(),ts:Date.now(),s:scope||'',title:String(title||'مشروع').slice(0,60),files:files.map(f=>({n:f.n,c:f.c}))};
+ SNAPS.unshift(s);
+ const mine=()=>SNAPS.filter(x=>x.s===s.s).length;
+ while(mine()>6||SNAPS.length>14||snapChars()>500000)SNAPS.pop();
+ saveSnaps();return s
+}
+function takeSnap(){
+ const arr=state.lastFiles||[];
+ if(!arr.length){toast('مفيش مشروع مفتوح');return null}
+ const c=cur(),imp=IMPORTS.find(r=>r.files===arr)||null;
+ return pushSnap(projScope(),(c&&c.title)||(imp&&imp.name)||'مشروع',arr)
+}
+function restoreSnap(s){
+ const c=cur(),arr=state.lastFiles||[];
+ const imp=IMPORTS.find(r=>r.files===arr)||null;
+ if(!s||!s.files||!s.files.length){toast('النسخة دي فاضية');return null}
+ const before={files:arr.map(x=>({n:x.n,c:x.c})),imp:imp?imp.id:null,chat:c?c.id:null};
+ const scope=projScope();
+ s.files.forEach(f=>{const old=currentCodeOf(f.n);if(old!=null&&old!==f.c)pushHist(scope,f.n,old)});
+ const copy=s.files.map(f=>({n:f.n,c:f.c}));
+ if(imp){imp.files=copy;state.lastFiles=imp.files;saveImports()}
+ else if(c){c.files=copy;save();state.lastFiles=c.files}
+ else{toast('مفيش مشروع مفتوح');return null}
+ syncPvo();render(true);
+ if($('#pv').classList.contains('open')&&(state.lastFiles||[]).length){
+  const nm=pvStack[pvStack.length-1]||((pickEntry(state.lastFiles)||{}).n),p=pvPaint(state.lastFiles,nm);
+  if(p){$('#pvf').srcdoc=p.h;if($('#pvt'))$('#pvt').textContent=String(nm||'').split('/').pop()}}
+ return before
+}
+function undoRestore(before){
+ if(!before)return;
+ if(before.imp){const r=IMPORTS.find(x=>x.id===before.imp);if(r){r.files=before.files;state.lastFiles=r.files;saveImports()}}
+ else if(before.chat){const ch=chatById(before.chat);if(ch){ch.files=before.files;save();state.lastFiles=projFilesOf(ch)}}
+ syncPvo();render(true);toast('رجع زي ما كان')
+}
+function snapsModal(){
+ const hs=snapsOf(projScope());
+ const rows=hs.map((s,i)=>{const tot=s.files.reduce((a,f)=>a+(f.c||'').length,0);
+  return '<div class="hrow"><span class="htime">'+esc(ago(s.ts))+'</span><span class="hmeta">'+fw(s.files.length)+' · '+fmtLen(tot)+' حرف</span><button data-sr="'+i+'">رجّع المشروع</button><button data-sd="'+i+'">امسح</button></div>'}).join('');
+ modal('<div class="mh"><div class="mi">'+IC.shield+'</div><div style="flex:1;min-width:0"><h3>نسخ المشروع</h3><p class="fmeta">'+(hs.length?arCount(hs.length,'نسخة واحدة محفوظة','نسختين محفوظتين','نسخ محفوظة','نسخة محفوظة')+' — الرجوع بيغطي كل الملفات':'مفيش نسخ محفوظة لسه')+'</p></div></div>'
+  +'<div class="mb"><div class="sflist">'+(rows||'<div class="pnone">احفظ نسخة قبل أي تعديل كبير، ولو المشروع بوظ ارجع له بضغطة واحدة.</div>')+'</div><div class="mrow"><button class="g" id="snew">احفظ نسخة دلوقتي</button><button id="scls">رجوع</button></div></div>');
+ const box=$('#mc');
+ box.querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>{
+  const s=hs[+b.dataset.sr];if(!s)return;
+  const before=restoreSnap(s);if(!before)return;
+  closeModal();
+  toastAct('<span>رجعت نسخة المشروع</span><button id="undoSnap">تراجع</button>',7000);
+  const ub=document.getElementById('undoSnap');if(ub)ub.onclick=()=>undoRestore(before)});
+ box.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{
+  const s=hs[+b.dataset.sd];if(!s)return;
+  const i=SNAPS.indexOf(s);if(i>=0)SNAPS.splice(i,1);saveSnaps();snapsModal();toast('اتمسحت النسخة')});
+ const nw=$('#snew');if(nw)nw.onclick=()=>{if(takeSnap()){snapsModal();toast('اتحفظت نسخة من المشروع')}};
+ const cl=$('#scls');if(cl)cl.onclick=()=>{const a=lastSF;if(a.files&&a.files.length)sharedFilesModal(a.files,a.editable);else closeModal()};
 }
 function addFileToProject(name){
  const c=cur(),arr=state.lastFiles||[];
@@ -1817,6 +1884,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  if(innerWidth<=820){$('#app').classList.add('collapsed');$('#in').placeholder='اكتب طلبك البرمجي…'}
  IMPORTS=(LS.get('cm_imports',[])||[]).filter(x=>x&&Array.isArray(x.files)&&x.files.length);
  TRASH=(LS.get('cm_trash',[])||[]).filter(x=>x&&x.kind&&x.item);
+ SNAPS=(LS.get('cm_snaps',[])||[]).filter(x=>x&&x.s!=null&&Array.isArray(x.files)&&x.files.length);
  PSORT=String(LS.get('cm_sort','new')||'new');if(['new','old','name'].indexOf(PSORT)<0)PSORT='new';
  HIST=(LS.get('cm_hist',[])||[]).filter(x=>x&&x.s&&x.n&&typeof x.c==='string');
  state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
