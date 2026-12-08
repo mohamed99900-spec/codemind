@@ -244,6 +244,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pmeta{color:var(--mut);font-size:var(--fs-11);margin-top:2px}
 .pfiles{display:flex;flex-wrap:wrap;gap:5px}
 .pf{font:var(--fs-11) var(--mono);color:var(--tx2);background:rgba(255,255,255,.055);border:1px solid var(--line2);border-radius:7px;padding:2px 7px;direction:ltr;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.pf{cursor:pointer;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
+button.pf:hover{background:rgba(76,194,241,.16);border-color:rgba(76,194,241,.4);color:var(--tx)}
 .pact{display:flex;gap:7px;flex-wrap:wrap}
 .pact button{padding:8px 13px;font-size:var(--fs-12);border-radius:10px;background:var(--glass2);border:1px solid var(--line);color:var(--tx2);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
 .pact button:hover{background:rgba(255,255,255,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
@@ -1062,7 +1064,7 @@ function addImport(name,files){
 function impMeta(files){const ln=files.reduce((a,x)=>a+(((x.c||'').match(/\n/g)||[]).length+1),0);
  return arCount(files.length,'ملف واحد','ملفين','ملفات','ملف')+' · '+arCount(ln,'سطر واحد','سطرين','سطور','سطر')}
 function projCard(o){
- const f=o.files,chips=f.slice(0,4).map(x=>'<span class="pf">'+esc(x.n)+'</span>').join('')+(f.length>4?'<span class="pf">+'+(f.length-4)+'</span>':'');
+ const f=o.files,chips=f.slice(0,4).map((x,i)=>'<button class="pf" data-fo="'+esc(o.fi||'')+'|'+i+'" title="افتح الملف">'+esc(x.n)+'</button>').join('')+(f.length>4?'<span class="pf">+'+(f.length-4)+'</span>':'');
  const tag=o.tag?'<span class="ptag">'+esc(o.tag)+'</span>':'';
  const ren=o.ren?'<button class="pren" '+o.ren+' title="تسمية المشروع" aria-label="تسمية المشروع">'+IC.pen+'</button>':'';
  return '<div class="pcard" data-k="'+esc(String(o.key||o.name||'').toLowerCase())+'" data-fi="'+esc(o.fi||'')+'"><div class="ptop"><span class="pdot">'+IC.folder+'</span><div style="flex:1;min-width:0">'
@@ -1136,9 +1138,9 @@ function openProjects(){
  const ps=projList();
  const imps=IMPORTS.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
  const impCards=imps.map((r,i)=>projCard({name:r.name,files:r.files,ts:r.ts,fi:'imp:'+i,tag:'مستورد',ren:'data-impren="'+i+'"',key:r.name+' '+(r.files||[]).map(f=>f.n).join(' '),
-  acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impcopy="'+i+'">نسخة</button><button data-impdel="'+i+'">حذف</button>'})).join('');
+  acts:'<button class="g" data-impv="'+i+'">معاينة</button><button data-pfl="imp:'+i+'">الملفات</button><button data-impzip="'+i+'">تنزيل ZIP</button><button data-impcopy="'+i+'">نسخة</button><button data-impdel="'+i+'">حذف</button>'})).join('');
  const chatCards=ps.map((p,i)=>projCard({name:p.c.title||'مشروع',files:p.f,ts:p.c.ts,fi:'chat:'+i,ren:'data-pren="'+i+'"',key:(p.c.title||'')+' '+(p.f||[]).map(f=>f.n).join(' '),
-  acts:'<button class="g" data-pv="'+i+'">معاينة</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-pcopy="'+i+'">نسخة</button><button data-open="'+i+'">افتح المحادثة</button>'})).join('');
+  acts:'<button class="g" data-pv="'+i+'">معاينة</button><button data-pfl="chat:'+i+'">الملفات</button><button data-zip="'+i+'">تنزيل ZIP</button><button data-pcopy="'+i+'">نسخة</button><button data-open="'+i+'">افتح المحادثة</button>'})).join('');
  const total=imps.length+ps.length,sec=t=>'<div class="psec">'+t+'</div>';
  const body=(imps.length?'<div class="pgrp">'+sec('مشاريع مستوردة')+impCards+'</div>':'')+(ps.length?'<div class="pgrp">'+sec('من المحادثات')+chatCards+'</div>':'');
  modal('<div class="mh"><div class="mi">'+IC.folder+'</div><div><h3>مشاريعي</h3><p class="fmeta">'+(total?'كل مشروع محفوظ على جهازك — '+arCount(total,'مشروع واحد','مشروعين','مشاريع','مشروع'):'')+'</p></div></div>'
@@ -1176,6 +1178,17 @@ function openProjects(){
   pf.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();pf.value='';paint()}});
  }
  box.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pv,pr=ps[i];if(!pr)return;projOpen(pr);openPreview(pr.f,pr.c.title||'معاينة المشروع')});
+ const projRec=ds=>{const p2=String(ds||'').split(':');return p2[0]==='imp'?{kind:'imp',rec:imps[+p2[1]],files:imps[+p2[1]]&&imps[+p2[1]].files}:{kind:'chat',rec:ps[+p2[1]],files:ps[+p2[1]]&&ps[+p2[1]].f}};
+ box.querySelectorAll('[data-pfl]').forEach(b=>b.onclick=()=>{
+  const o=projRec(b.dataset.pfl);if(!o.rec||!o.files||!o.files.length){toast('مفيش ملفات في المشروع ده');return}
+  if(o.kind==='chat')projOpen(o.rec);else{state.lastFiles=o.files;syncPvo();closeModal()}
+  sharedFilesModal(o.files,true)});
+ box.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{
+  const q=String(b.dataset.fo||'').split('|'),o=projRec(q[0]);
+  if(!o.rec||!o.files)return;
+  const f2=o.files[+q[1]];if(!f2){toast('مش لاقي الملف ده');return}
+  if(o.kind==='chat')projOpen(o.rec);else{state.lastFiles=o.files;syncPvo();closeModal()}
+  showFile(f2,false,{arr:true})});
  box.querySelectorAll('[data-zip]').forEach(b=>b.onclick=()=>{const pr=ps[+b.dataset.zip];if(!pr)return;
   dl(zip(pr.f),(shareName(pr.f).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');toast('اتنزل ZIP فيه '+fw(pr.f.length))});
  box.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>projOpen(ps[+b.dataset.open]));
