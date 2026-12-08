@@ -178,6 +178,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .sfrow .sfn{flex:1;min-width:0;font:600 12.5px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:start}
 .sfrow .sfm{flex:none;color:var(--mut);font-size:var(--fs-11)}
 .sfrow .sfa{flex:none;color:var(--mut);font-size:15px;line-height:1}
+.hrow{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line)}
+.htime{flex:none;min-width:78px;font-size:var(--fs-12);font-weight:600;color:var(--tx2)}
+.hmeta{flex:1;min-width:0;color:var(--mut);font-size:var(--fs-11);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow button{flex:none;padding:7px 12px;border-radius:9px;font-size:var(--fs-11);background:var(--glass2);border:1px solid var(--line);color:var(--tx2);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
+.hrow button:hover{background:rgba(76,194,241,.14);border-color:rgba(76,194,241,.35);color:var(--tx)}
 .proj .pb{display:flex;gap:8px;flex-wrap:wrap}
 .proj .pb button{padding:9px 15px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .proj .pb button:hover{border-color:rgba(76,194,241,.4)}
@@ -823,6 +828,7 @@ function pushHist(scope,name,code){
  saveHist();
 }
 function histFor(scope,name){return HIST.find(h=>h.s===scope&&h.n===name)||null}
+function histAll(scope,name){return HIST.filter(h=>h.s===scope&&h.n===name)}
 function currentCodeOf(name){
  const c=cur();
  if(c&&c.files){const x=c.files.find(y=>y.n===name);if(x)return x.c}
@@ -908,6 +914,19 @@ function deleteProjectFile(name){
  const ub=document.getElementById('undoFile');if(ub)ub.onclick=undo;
  return true
 }
+function histModal(f,src){
+ const hs=histAll(projScope(),f.n);
+ const rows=hs.map((h,i)=>{const ln=(h.c.match(/\n/g)||[]).length+1;
+  return '<div class="hrow"><span class="htime">'+esc(ago(h.ts))+'</span><span class="hmeta">'+arCount(ln,'سطر واحد','سطرين','سطور','سطر')+' · '+fmtLen(h.c.length)+'</span><button data-h="'+i+'">رجّع دي</button></div>'}).join('');
+ modal(`<div class="mh"><div class="mi">${IC.swap}</div><div style="flex:1;min-width:0"><h3>سجل التعديلات</h3><p class="fmeta">${esc(f.n)} · ${arCount(hs.length,'نسخة واحدة محفوظة','نسختين محفوظتين','نسخ محفوظة','نسخة محفوظة')}</p></div></div>`
+ +`<div class="mb"><div class="sflist">${rows||'<div class="pnone">مفيش نسخ قديمة للملف ده لسه.</div>'}</div><div class="mrow"><button id="hcls">إغلاق</button></div></div>`);
+ const box=$('#mc');
+ box.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{
+  const h=hs[+b.dataset.h];if(!h)return;
+  if(writeFileBack(f.n,h.c,src&&src.mi!=null?src.mi:null,src)){
+   render(true);showFile({n:f.n,c:h.c},false,src);toast('رجعت للنسخة دي')}});
+ const cl=$('#hcls');if(cl)cl.onclick=()=>showFile(f,false,src);
+}
 function cleanFileName(v){
  return String(v==null?'':v).trim().replace(/^(\.\/)+/,'').replace(/\s+/g,'-').replace(/[\\:*?"<>|]/g,'').slice(0,80)
 }
@@ -974,7 +993,7 @@ function showFile(f,edit,src){
   :`<pre class="fcod" dir="ltr"><code>${esc(f.c)}</code></pre>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
-  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
+  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
  const penB=edit?'':`<button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
  +`<div class="mb">`+body
@@ -990,8 +1009,9 @@ function showFile(f,edit,src){
   if(cn)cn.onclick=()=>showFile(f,false,src);
   return;
  }
- const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev'),rnB=$('#frn');
+ const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev'),rnB=$('#frn'),hiB=$('#fhist');
  if(rnB)rnB.onclick=()=>renameFileModal(f,src);
+ if(hiB)hiB.onclick=()=>histModal(f,src);
  if(revB)revB.onclick=()=>{const hv=histFor(projScope(),f.n);if(!hv)return;
   if(writeFileBack(f.n,hv.c,src&&src.mi!=null?src.mi:null,src)){toast('رجع للنسخة اللي قبل التعديل');render(true);showFile({n:f.n,c:hv.c},false,src)}};
  if(delB)delB.onclick=()=>{if(deleteProjectFile(f.n)){closeModal();toastPos()}};
