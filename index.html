@@ -176,6 +176,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .fsn2{flex:none;min-width:56px;text-align:center;font:600 11.5px var(--font);color:var(--mut)}
 .fsb{flex:none;width:30px;height:30px;border-radius:9px;background:var(--glass2);border:1px solid var(--line);color:var(--tx2);font:600 15px/1 var(--font);cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}
 .fsb:hover{background:rgba(76,194,241,.14);color:var(--tx)}
+.fsb2{flex:none;height:30px;padding:0 12px;border-radius:9px;background:var(--glass2);border:1px solid var(--line);color:var(--tx2);font:600 11.5px var(--font);cursor:pointer;transition:background var(--t1) var(--ease),color var(--t1) var(--ease)}
+.fsb2:hover{background:rgba(76,194,241,.14);border-color:rgba(76,194,241,.35);color:var(--tx)}
 mark.fh{background:rgba(251,191,36,.26);color:#ffe9a8;border-radius:3px}
 mark.fh.cur{background:#fbbf24;color:#1a1200}
 .fmeta{font:var(--fs-12) var(--mono);color:var(--tx2);margin:0 0 10px}
@@ -1163,8 +1165,9 @@ function renameFileModal(f,src){
 }
 function showFile(f,edit,src){
  const lines=(f.c.match(/\n/g)||[]).length+1;
+ const edSrch=!edit?'':`<div class="fsr"><input id="feq" class="fsin" placeholder="دوّر في الملف…" aria-label="دوّر في الملف"><span id="fec" class="fsn2"></span><button id="fen" class="fsb" title="التالي">›</button></div><div class="fsr" id="ferRow" style="display:none"><input id="fer" class="fsin" placeholder="استبدل بـ…" aria-label="نص الاستبدال"><button id="fea" class="fsb2">استبدل الكل</button></div>`;
  const body=edit
-  ?`<textarea id="fedt" class="fedt" dir="ltr" spellcheck="false">${esc(f.c)}</textarea>`
+  ?edSrch+`<textarea id="fedt" class="fedt" dir="ltr" spellcheck="false">${esc(f.c)}</textarea>`
   :`<pre class="fcod" dir="ltr"><code id="fcode">${esc(f.c)}</code></pre>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
@@ -1183,6 +1186,32 @@ function showFile(f,edit,src){
   if(ok)ok.onclick=()=>{const v=ta.value;if(v===f.c){toast('مفيش تغيير');return}
    if(writeFileBack(f.n,v,src&&src.mi!=null?src.mi:null,src)){toast('اتحفظ التعديل في المشروع');render(true);showFile({n:f.n,c:v},false,src)}};
   if(cn)cn.onclick=()=>showFile(f,false,src);
+  const eq=$('#feq'),er=$('#fer'),ec=$('#fec'),en=$('#fen'),ea=$('#fea'),rr=$('#ferRow');
+  if(eq&&ta){
+   const count=()=>{const q=eq.value;if(!q){ec.textContent='';if(rr)rr.style.display='none';return}
+    if(rr)rr.style.display='';
+    const n=ta.value.split(q).length-1;
+    ec.textContent=n?arCount(n,'نتيجة واحدة','نتيجتين','نتائج','نتيجة'):'مفيش نتائج'};
+   const findNext=()=>{const q=eq.value;if(!q)return;const v=ta.value;
+    let i=v.indexOf(q,ta.selectionEnd);
+    if(i<0)i=v.indexOf(q,0);
+    if(i<0){ec.textContent='مفيش نتائج';return}
+    ta.focus();ta.setSelectionRange(i,i+q.length);
+    const lh=parseFloat(getComputedStyle(ta).lineHeight)||21;
+    const ln=v.slice(0,i).split('\n').length;
+    ta.scrollTop=Math.max(0,(ln-4)*lh);
+    ec.textContent=(v.slice(0,i).split(q).length)+' من '+(v.split(q).length-1)};
+   eq.addEventListener('input',count);
+   eq.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();findNext()}
+    else if(e.key==='Escape'){e.preventDefault();eq.value='';count()}});
+   if(en)en.onclick=findNext;
+   if(ea)ea.onclick=()=>{const q=eq.value;if(!q)return;
+    const n=ta.value.split(q).length-1;
+    if(!n){toast('مفيش حاجة تتبدل');return}
+    ta.value=ta.value.split(q).join(er?er.value:'');count();
+    toast('اتبدلت '+arCount(n,'مرة واحدة','مرتين','مرات','مرة'))};
+  }
   return;
  }
  const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev'),rnB=$('#frn'),hiB=$('#fhist');
