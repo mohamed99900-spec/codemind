@@ -211,6 +211,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .mc .mh .mi{width:44px;height:44px;border-radius:14px;background:var(--grad);display:grid;place-items:center;color:#fff;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 10px 24px rgba(99,102,241,.36)}
 .mc .mh .mi svg{width:21px;height:21px}
 .mc .mh h3{margin:0 0 4px;font-size:var(--fs-21);font-weight:800;letter-spacing:-.2px}
+.mc .mh .fh{display:flex;align-items:center;gap:7px;min-width:0}
+.mc .mh .fh h3{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc .mh .fh .pren{width:27px;height:27px;color:var(--tx2)}
 .mc .mh p{margin:0;color:var(--mut);font-size:var(--fs-13);line-height:1.6}
 .mc .mb{padding:18px 22px 22px}
 .mc h3{margin:0 0 6px;font-size:var(--fs-21)}.mc p{color:var(--mut);margin:.3em 0 .9em;font-size:var(--fs-13)}
@@ -248,6 +251,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pren:hover{color:var(--blue);background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.3)}
 .pren svg{width:15px;height:15px}
 .prenin{width:100%;padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.09);border:1px solid rgba(76,194,241,.5);color:var(--tx);font:600 var(--fs-13) var(--font);outline:0}
+.rfnin{padding:12px 13px;border-radius:11px;font:600 var(--fs-15) var(--mono);letter-spacing:.2px}
+.rfnin:focus{border-color:rgba(76,194,241,.85);box-shadow:0 0 0 3px rgba(76,194,241,.14)}
 .ptag{display:inline-block;margin-inline-start:7px;padding:1px 7px;border-radius:20px;background:rgba(76,194,241,.14);color:var(--blue);font-size:var(--fs-11);font-weight:600;vertical-align:middle}
 .mrow button{padding:11px 17px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .mrow button:hover{background:var(--glass3);border-color:rgba(255,255,255,.16)}
@@ -897,6 +902,65 @@ function deleteProjectFile(name){
  const ub=document.getElementById('undoFile');if(ub)ub.onclick=undo;
  return true
 }
+function cleanFileName(v){
+ return String(v==null?'':v).trim().replace(/^(\.\/)+/,'').replace(/\s+/g,'-').replace(/[\\:*?"<>|]/g,'').slice(0,80)
+}
+function renameProjectFile(oldName,nm,src){
+ const c=cur(),arr=state.lastFiles||[];
+ const name=cleanFileName(nm);
+ if(!name||name==='.'||name==='..'){toast('اكتب اسم صالح للملف');return false}
+ if(name===oldName){toast('الاسم زي ما هو');return false}
+ if(arr.some(x=>x.n===name)||(c&&(c.files||[]).some(x=>x.n===name))){toast('فيه ملف اسمه «'+name+'» بالفعل');return false}
+ const imp=IMPORTS.find(r=>r.files===arr)||null;
+ const inChatFiles=!!(c&&c.files===arr&&c.files.length);
+ const scope=projScope();
+ let done=false;
+ if(imp){const x=imp.files.find(y=>y.n===oldName);if(x){x.n=name;done=true}saveImports()}
+ else if(inChatFiles){const x=c.files.find(y=>y.n===oldName);if(x){x.n=name;done=true}save()}
+ else{
+  const msgs=(c&&c.msgs)||[];
+  const mi=(src&&src.mi!=null)?src.mi:-1;
+  for(let i=(mi<0?msgs.length-1:mi);i>=0&&i<msgs.length&&!done;i++){
+   const m=msgs[i];if(!m||m.role!=='ai'||!m.content)continue;
+   const re=/(?:^|\n)```([^\n]*)\n([\s\S]*?)\n```/g;let r;
+   while((r=re.exec(m.content))){
+    if(fenceName(r)!==oldName)continue;
+    const info=r[1];const head='```'+info+'\n';const hs=r[0].indexOf(head);if(hs<0)break;
+    const pi=parseInfo(info);const br=(info.match(/\{[^}]*\}/)||[''])[0];
+    const newInfo=(pi.lang||'')+br+(name?' '+name:'');
+    const bs=r.index+hs+3,be=bs+info.length;
+    m.content=m.content.slice(0,bs)+newInfo+m.content.slice(be);
+    FC.delete(m);done=true;break}
+   if(mi!=null)break;
+  }
+  if(done){const x=arr.find(y=>y.n===oldName);if(x)x.n=name}
+ }
+ if(!done){toast('مش لاقي الملف ده في المشروع');return false}
+ HIST.forEach(h=>{if(h.s===scope&&h.n===oldName)h.n=name});saveHist();
+ save();syncPvo();
+ if($('#pv').classList.contains('open')&&(state.lastFiles||[]).length){
+  const pnm=pvStack[pvStack.length-1],p=pvPaint(state.lastFiles,pnm);
+  if(p){$('#pvf').srcdoc=p.h;if($('#pvt'))$('#pvt').textContent=pnm.split('/').pop()}}
+ render(true);
+ return true
+}
+function renameFileModal(f,src){
+ const dot=f.n.lastIndexOf('.');
+ const base=dot>0?f.n.slice(0,dot):f.n,ext=dot>0?f.n.slice(dot):'';
+ modal(`<div class="mh"><div class="mi">${IC.pen}</div><div style="flex:1;min-width:0"><h3>اسم الملف</h3><p class="fmeta">${ext?('الامتداد <bdi dir="ltr">'+esc(ext)+'</bdi> بيتحفظ لوحده'):'الملف ده من غير امتداد'}</p></div></div>`
+ +`<div class="mb"><input id="rfn" class="prenin rfnin" maxlength="80" dir="ltr" spellcheck="false" value="${esc(base)}" aria-label="اسم الملف الجديد">`
+ +`<div class="mrow"><button class="g" id="rfnok">حفظ</button><button id="rfncl">إلغاء</button></div></div>`);
+ const inp=$('#rfn');if(inp){inp.focus();inp.select()}
+ const apply=()=>{
+  const v=cleanFileName(inp?inp.value:'');
+  const nm=v+(ext&&!/\.[a-z0-9]{1,6}$/i.test(v)?ext:'');
+  if(renameProjectFile(f.n,nm,src)){closeModal();const cc=currentCodeOf(nm);showFile({n:nm,c:cc!=null?cc:f.c},false,src);toast('اتغير اسم الملف')}
+ };
+ const ok=$('#rfnok'),cl=$('#rfncl');
+ if(ok)ok.onclick=apply;
+ if(cl)cl.onclick=()=>showFile(f,false,src);
+ if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}else if(e.key==='Escape'){e.preventDefault();showFile(f,false,src)}};
+}
 function showFile(f,edit,src){
  const lines=(f.c.match(/\n/g)||[]).length+1;
  const body=edit
@@ -905,7 +969,8 @@ function showFile(f,edit,src){
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
   :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
- modal(`<div class="mh"><div class="mi">${IC.file}</div><div><h3>${esc(f.n)}</h3><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
+ const penB=edit?'':`<button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
+ modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · بتعدّل دلوقتي':''}</p></div></div>`
  +`<div class="mb">`+body
  +`<div class="mrow">`+btns+`</div></div>`);
  if(edit){
@@ -919,7 +984,8 @@ function showFile(f,edit,src){
   if(cn)cn.onclick=()=>showFile(f,false,src);
   return;
  }
- const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev');
+ const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev'),rnB=$('#frn');
+ if(rnB)rnB.onclick=()=>renameFileModal(f,src);
  if(revB)revB.onclick=()=>{const hv=histFor(projScope(),f.n);if(!hv)return;
   if(writeFileBack(f.n,hv.c,src&&src.mi!=null?src.mi:null,src)){toast('رجع للنسخة اللي قبل التعديل');render(true);showFile({n:f.n,c:hv.c},false,src)}};
  if(delB)delB.onclick=()=>{if(deleteProjectFile(f.n)){closeModal();toastPos()}};
