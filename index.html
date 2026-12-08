@@ -1194,11 +1194,12 @@ function wireFileSearch(f){
    out+=esc(txt.slice(pos,i))+'<mark class="fh">'+esc(txt.slice(i,i+q.length))+'</mark>';
    pos=i+q.length;total++}
   out+=esc(txt.slice(pos));code.innerHTML=out;
+  const capped=total>=500&&low.indexOf(q,pos)>=0;
   const marks=code.querySelectorAll('mark.fh');
   if(!total){cnt.textContent='مفيش نتائج';idx=0;return}
   if(idx<0)idx=total-1;if(idx>=total)idx=0;
   marks.forEach((m,i)=>m.classList.toggle('cur',i===idx));
-  cnt.textContent=(idx+1)+' من '+total;
+  cnt.textContent=(idx+1)+' من '+total+(capped?' (أول 500)':'');
   const cur=marks[idx];if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'center'});
  };
  sq.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{idx=0;paint()},140)});
