@@ -169,6 +169,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .proj .fl .fbn:hover{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.35);color:var(--tx)}
 .fcod{margin:0;padding:14px;border-radius:13px;background:#07070B;border:1px solid var(--line);font:12.5px/1.65 var(--mono);color:#D7DEEA;max-height:52vh;overflow:auto;tab-size:2}
 .fcod.wrap{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.fvw{display:flex;align-items:flex-start;max-height:52vh;overflow:auto;border-radius:13px;background:#07070B;border:1px solid var(--line)}
+.fgut{flex:none;position:sticky;left:0;z-index:1;padding:14px 10px 14px 12px;background:#07070B;border-right:1px solid var(--line2);font:12.5px/1.65 var(--mono);color:#4C566B;text-align:right;white-space:pre;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums}
+.fcod2{margin:0;padding:14px;border:0;background:none;font:12.5px/1.65 var(--mono);color:#D7DEEA;tab-size:2;white-space:pre;flex:1;min-width:0}
+.fvw.wrap .fgut{display:none}
+.fvw.wrap .fcod2{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .pren.on{color:var(--blue);background:rgba(76,194,241,.14);border-color:rgba(76,194,241,.35)}
 .fsr{display:flex;align-items:center;gap:6px;margin-bottom:9px}
 .fsin{flex:1;min-width:0;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:12.5px var(--font);outline:0;direction:rtl;transition:border-color var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
@@ -1211,7 +1216,7 @@ function showFile(f,edit,src){
  const edSrch=!edit?'':`<div class="fsr"><input id="feq" class="fsin" placeholder="دوّر في الملف…" aria-label="دوّر في الملف"><span id="fec" class="fsn2"></span><button id="fen" class="fsb" title="التالي">›</button></div><div class="fsr" id="ferRow" style="display:none"><input id="fer" class="fsin" placeholder="استبدل بـ…" aria-label="نص الاستبدال"><button id="fea" class="fsb2">استبدل الكل</button></div>`;
  const body=edit
   ?edSrch+`<textarea id="fedt" class="fedt" dir="ltr" spellcheck="false">${esc(f.c)}</textarea>`
-  :`<pre class="fcod" dir="ltr"><code id="fcode">${esc(f.c)}</code></pre>`;
+  :`<div class="fvw" id="fvw" dir="ltr">${lines<=4000?`<div class="fgut" id="fgut" aria-hidden="true">${Array.from({length:lines},(_,i)=>i+1).join('\n')}</div>`:''}<pre class="fcod2" dir="ltr"><code id="fcode">${esc(f.c)}</code></pre></div>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
   :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
@@ -1297,10 +1302,10 @@ function showFile(f,edit,src){
  if(clB)clB.onclick=closeModal;
  if(!edit)wireFileSearch(f);
  if(!edit){
-  const pre=$('#fcode')?$('#fcode').parentNode:null,wr=$('#fwr');
-  const setWrap=on=>{if(pre)pre.classList.toggle('wrap',!!on);if(wr)wr.classList.toggle('on',!!on);LS.set('cm_wrap',!!on)};
+  const box=$('#fvw')||($('#fcode')?$('#fcode').parentNode:null),wr=$('#fwr');
+  const setWrap=on=>{if(box)box.classList.toggle('wrap',!!on);if(wr)wr.classList.toggle('on',!!on);LS.set('cm_wrap',!!on)};
   setWrap(LS.get('cm_wrap',false));
-  if(wr)wr.onclick=()=>{const on=!(pre&&pre.classList.contains('wrap'));setWrap(on);toast(on?'السطور الطويلة بتتلف':'السطور الطويلة بتتمدد')};
+  if(wr)wr.onclick=()=>{const on=!(box&&box.classList.contains('wrap'));setWrap(on);toast(on?'السطور الطويلة بتتلف (أرقام السطور بتختفي)':'السطور الطويلة بتتمدد')};
  }
 }
 function wireFileSearch(f){
