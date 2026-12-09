@@ -177,7 +177,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .att .fi{display:inline-flex;align-items:center;color:var(--mut)}.att .fi svg{width:16px;height:16px}
 /* project card */
 .proj{margin:1em 0;padding:15px;border-radius:17px;background:linear-gradient(135deg,rgba(76,194,241,.08),rgba(139,92,246,.11));border:1px solid rgba(139,92,246,.34);box-shadow:var(--hi),0 12px 30px rgba(0,0,0,.3)}
-.proj .prow{display:flex;align-items:center;gap:8px}.proj .prow h4{flex:1;min-width:0}
+.proj .prow{display:flex;align-items:center;gap:8px}.proj .prow h4{flex:1;min-width:0;line-height:1.35;text-wrap:balance}
+.proj .prow .pren{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.055);border:1px solid var(--line);color:var(--tx2)}
+.proj .prow .pren svg{width:18px;height:18px}
+.proj .prow .pren:hover,.proj .prow .pren:active{background:rgba(76,194,241,.14);border-color:rgba(76,194,241,.4);color:var(--tx)}
+@media(max-width:480px){.proj .prow{gap:6px}.proj .prow .pren{width:44px;height:44px;border-radius:13px}.proj .prow .pren svg{width:20px;height:20px}}
 .proj h4{margin:0 0 5px;font-size:var(--fs-15);font-weight:700}
 .proj .fl{direction:ltr;text-align:left;font:var(--fs-12) var(--mono);color:#AAB4C8;margin:7px 0 11px;max-height:110px;overflow:auto}
 .proj .fl{display:flex;flex-direction:column;gap:3px}
