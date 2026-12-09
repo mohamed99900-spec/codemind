@@ -36,6 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:padding-box}
 #app{display:flex;height:100%;height:var(--vvh,100dvh)}
 body.kbd .hint{display:none}
+body.kbd #welcome{padding:2vh 0 0}body.kbd #welcome .logo,body.kbd #welcome .eyebrow,body.kbd #welcome p,body.kbd #welcome .cards{display:none}body.kbd #welcome h1{margin:0}
 /* ---------- panels ---------- */
 .glass{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022));border:1px solid var(--line);box-shadow:var(--hi),var(--sh)}
 /* sidebar */
@@ -1043,7 +1044,7 @@ let JMPN=0,JMPON=false,JMPQ=0;
 function jmpBadge(){const n=$('#jmpn'),e=$('#jmp');if(!n||!e)return;n.textContent=JMPN>9?'9+':String(JMPN);n.classList.toggle('on',JMPN>0);e.classList.toggle('new',JMPN>0)}
 function jmpDist(){return chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight}
 function jmpSet(on){const e=$('#jmp');if(!e||on===JMPON)return;JMPON=on;e.classList.toggle('on',on);if(!on){JMPN=0;jmpBadge();e.classList.remove('live')}fitBottom()}
-function jmpSync(){const e=$('#jmp');if(!e)return;if(!state.busy)e.classList.remove('live');jmpSet(jmpDist()>260)}
+function jmpSync(){const e=$('#jmp');if(!e)return;if(!state.busy)e.classList.remove('live');jmpSet(!!chatEl.querySelector('.msg')&&jmpDist()>260)}
 function jmpLater(){if(JMPQ)return;JMPQ=requestAnimationFrame(()=>{JMPQ=0;jmpSync()})}
 function jmpShow(){jmpSet(true)}
 function jmpNew(n){jmpShow();JMPN+=(n||1);jmpBadge()}
@@ -2589,7 +2590,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
 
 
 ;(function(){const vv=window.visualViewport;if(!vv)return;const root=document.documentElement;let full=Math.max(innerHeight,vv.height),last=-1;
-window.cmFitVV=function(h,f){const kb=f-h>120;const v=kb?Math.round(h):0;if(v===last)return kb;last=v;if(kb){root.style.setProperty('--vvh',v+'px');document.body.classList.add('kbd')}else{root.style.removeProperty('--vvh');document.body.classList.remove('kbd')}return kb};
+window.cmFitVV=function(h,f){const kb=f-h>120;const v=kb?Math.round(h):0;if(v===last)return kb;last=v;if(kb){root.style.setProperty('--vvh',v+'px');document.body.classList.add('kbd')}else{root.style.removeProperty('--vvh');document.body.classList.remove('kbd')}try{fitBottom();jmpSync()}catch(e){}return kb};
 function fit(){if(vv.height>full)full=vv.height;const kb=cmFitVV(vv.height,full);if(kb){window.scrollTo(0,0);const c=document.querySelector('#chat');if(c&&document.activeElement&&document.activeElement.id==='in')c.scrollTop=c.scrollHeight}}
 vv.addEventListener('resize',fit);vv.addEventListener('scroll',()=>{if(document.body.classList.contains('kbd'))window.scrollTo(0,0)});
 window.addEventListener('orientationchange',()=>{setTimeout(()=>{full=Math.max(innerHeight,vv.height);last=-1;fit()},400)});})();
