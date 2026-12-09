@@ -576,7 +576,7 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const nrm=s=>String(s==null?'':s).toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/گ/g,'ك');
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
- if(mo&&mo.classList.contains('open')){e.style.top='18px';e.style.bottom='auto';return}
+ if(mo&&mo.classList.contains('open')){const tp=$('#top');const hb=tp?Math.round(tp.getBoundingClientRect().bottom):0;e.style.top=(hb+10)+'px';e.style.bottom='auto';return}
  const j=$('#jmp'),up=0;
  e.style.top='auto';e.style.bottom=((d?d.offsetHeight:98)+14+up)+'px'}
 function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.style.pointerEvents='none';e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},1900)}
