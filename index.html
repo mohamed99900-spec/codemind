@@ -485,6 +485,21 @@ body.shared #pvs{background:#0b0a0d}
  .devnote{margin:8px 0;padding:9px 11px;line-height:1.7;font-size:11.5px}
  .mrow{margin-top:9px}.mrow button{padding:10px 15px}
 }
+
+/* ---- diff view ---- */
+.dfw{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#0b0a0d}
+.dft{font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;min-width:max-content;padding:4px 0}
+.dfr{display:grid;grid-template-columns:46px 46px minmax(0,1fr)}
+.dfl{color:#5b5563;text-align:right;padding:0 7px;user-select:none;border-right:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+.dfx{padding:0 10px;white-space:pre;color:var(--tx2)}
+.dfr.add{background:rgba(74,222,128,.10)}
+.dfr.del{background:rgba(248,113,113,.10)}
+.dfr.add .dfx{color:#86efac}
+.dfr.del .dfx{color:#fca5a5}
+.dfgap{color:#6b6472;font:11.5px var(--sans);padding:3px 10px;background:rgba(255,255,255,.035);border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07);direction:ltr;text-align:center}
+.dfplus{color:#4ade80;font-weight:700}
+.dfminus{color:#f87171;font-weight:700}
+@media(max-width:560px){.dfw{max-height:44vh}.dft{font-size:11.5px}.dfr{grid-template-columns:34px 34px minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1528,7 +1543,7 @@ function showFile(f,edit,src,hl){
   :`<div class="fvw" id="fvw" dir="ltr">${lines<=4000?`<div class="fgut" id="fgut" aria-hidden="true">${Array.from({length:lines},(_,i)=>i+1).join('\n')}</div>`:''}<pre class="fcod2" dir="ltr"><code id="fcode">${codeEsc(f.c,hl)}</code></pre></div>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
-  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button><button id="fask" title="يحط الملف أو الجزء اللي محدده في الشات">اسأل عن الملف</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
+  :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button><button id="fask" title="يحط الملف أو الجزء اللي محدده في الشات">اسأل عن الملف</button>`+(histFor(projScope(),f.n)?`<button id="fdiff">قارن باللي قبله</button><button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
  const srch=edit||lines<=30?'':`<div class="fsr"><input id="fsq" class="fsin" placeholder="دوّر جوه الملف…" aria-label="دوّر جوه الملف"><span id="fsc" class="fsn2"></span><button id="fsp" class="fsb" title="اللي قبله">‹</button><button id="fsn" class="fsb" title="اللي بعده">›</button></div>`;
  const penB=edit?'':`<button class="pren" id="fwr" title="يلف السطور الطويلة" aria-label="يلف السطور الطويلة">${IC.wrap}</button><button class="pren" id="frn" title="غيّر اسم الملف" aria-label="غيّر اسم الملف">${IC.pen}</button>`;
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · <span id="fdt">بتعدّل دلوقتي</span>':''}</p></div></div>`
@@ -1618,8 +1633,9 @@ function showFile(f,edit,src,hl){
   }
   return;
  }
- const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev'),rnB=$('#frn'),hiB=$('#fhist'),askB=$('#fask');
+ const cpB=$('#fcp'),dlB=$('#fdl'),clB=$('#fcls'),edB=$('#fed'),delB=$('#fdel'),revB=$('#frev'),rnB=$('#frn'),hiB=$('#fhist'),askB=$('#fask'),difB=$('#fdiff');
  if(askB)askB.onclick=()=>askAboutFile(f);
+ if(difB)difB.onclick=()=>showDiff(f,src);
  if(rnB)rnB.onclick=()=>renameFileModal(f,src);
  if(hiB)hiB.onclick=()=>histModal(f,src);
  if(revB)revB.onclick=()=>{const hv=histFor(projScope(),f.n);if(!hv)return;
@@ -1659,6 +1675,47 @@ async function askAboutFile(f){
   toast(part?'الجزء اللي اخترته اتحط في الرسالة — اكتب سؤالك':'الملف اتحط في الرسالة — اكتب سؤالك');
  }catch(e){toast('مقدرتش أحط الملف — جرّب تاني')}
 }
+function diffOps(a,b){
+ const n=a.length,m=b.length;if(!n&&!m)return [];
+ if(n*m>4e6){let p=0;while(p<n&&p<m&&a[p]===b[p])p++;let s=0;while(s<n-p&&s<m-p&&a[n-1-s]===b[m-1-s])s++;
+  const ops=[];for(let i=0;i<p;i++)ops.push(['=',i,i]);
+  for(let i=p;i<n-s;i++)ops.push(['-',i,-1]);
+  for(let i=p;i<m-s;i++)ops.push(['+',-1,i]);
+  for(let i=0;i<s;i++)ops.push(['=',n-s+i,m-s+i]);return ops}
+ const w=m+1,dp=new Int32Array((n+1)*w);
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--){dp[i*w+j]=a[i]===b[j]?dp[(i+1)*w+j+1]+1:(dp[(i+1)*w+j]>=dp[i*w+j+1]?dp[(i+1)*w+j]:dp[i*w+j+1])}
+ const ops=[];let i=0,j=0;
+ while(i<n&&j<m){if(a[i]===b[j]){ops.push(['=',i,j]);i++;j++}
+  else if(dp[(i+1)*w+j]>=dp[i*w+j+1]){ops.push(['-',i,-1]);i++}else{ops.push(['+',-1,j]);j++}}
+ while(i<n){ops.push(['-',i,-1]);i++}
+ while(j<m){ops.push(['+',-1,j]);j++}
+ return ops}
+function diffHunks(ops,ctx){
+ const show=new Array(ops.length).fill(false);
+ for(let k=0;k<ops.length;k++)if(ops[k][0]!=='=')for(let q=Math.max(0,k-ctx);q<=Math.min(ops.length-1,k+ctx);q++)show[q]=true;
+ const out=[];let cur=null,prev=-9;
+ for(let k=0;k<ops.length;k++){if(!show[k])continue;if(cur&&k-prev>1){out.push(cur);cur=null}
+  if(!cur)cur=[];cur.push(ops[k]);prev=k}
+ if(cur)out.push(cur);return out}
+function showDiff(f,src){
+ const hv=histFor(projScope(),f.n);if(!hv)return;
+ const A=String(hv.c||'').split('\n'),B=String(f.c||'').split('\n');
+ const ops=diffOps(A,B);
+ let add=0,del=0;ops.forEach(o=>{if(o[0]==='+')add++;else if(o[0]==='-')del++});
+ if(!add&&!del){toast('مفيش فرق بين النسختين');return}
+ const hunks=diffHunks(ops,2);
+ let rows='';
+ hunks.forEach((h,hi)=>{
+  if(hi)rows+='<div class="dfgap">\u22ef</div>';
+  h.forEach(o=>{const t=o[0]==='+'?B[o[2]]:A[o[1]];
+   rows+='<div class="dfr'+(o[0]==='+'?' add':o[0]==='-'?' del':'')+'"><span class="dfl">'+(o[1]>=0?o[1]+1:'')+'</span><span class="dfl">'+(o[2]>=0?o[2]+1:'')+'</span><span class="dfx">'+(o[0]==='='?'  ':o[0]==='+'?'+ ':'\u2212 ')+esc(t)+'</span></div>'})});
+ modal('<div class="mh"><div class="mi">'+IC.file+'</div><div style="flex:1;min-width:0"><div class="fh"><h3>'+esc(f.n)+'</h3></div><p class="fmeta">النسخة اللي قبله '+hm(hv.ts)+' \u00b7 <span class="dfplus">+'+add+'</span> <span class="dfminus">\u2212'+del+'</span> \u00b7 '+hunks.length+(hunks.length===1?' مكان':' أماكن')+'</p></div></div>'
+  +'<div class="mb"><div class="dfw"><div class="dft">'+rows+'</div></div>'
+  +'<div class="mrow"><button class="g" id="dfback">رجّع اللي قبله</button><button id="dfcode">ارجع للكود</button><button id="dfcls">إغلاق</button></div></div>');
+ const bk=$('#dfback'),cd=$('#dfcode'),cl=$('#dfcls');
+ if(bk)bk.onclick=()=>{if(writeFileBack(f.n,hv.c,src&&src.mi!=null?src.mi:null,src)){toast('رجع للنسخة اللي قبل التعديل');render(true);showFile({n:f.n,c:hv.c},false,src)}};
+ if(cd)cd.onclick=()=>showFile(f,false,src);
+ if(cl)cl.onclick=closeModal}
 function wireFileSearch(f){
  const sq=$('#fsq'),code=$('#fcode'),cnt=$('#fsc');if(!sq||!code||!cnt)return;
  let idx=0,tm=null;
