@@ -916,11 +916,11 @@ function fillNewFile(name,txt){
  if(imp)saveImports();else save();
  return true
 }
-function newFileModal(files){
+function newFileModal(files,back){
  modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملف جديد</h3><p class="fmeta">اسم الملف بالإنجليزي، واكتب الامتداد (.html أو .css أو .js)</p></div></div>'
   +'<div class="mb"><input id="nfn" class="field" dir="ltr" placeholder="index.html" aria-label="اسم الملف الجديد"><div class="mrow"><button class="g" id="nfok">أضف الملف</button><button id="nfcl">إلغاء</button></div></div>');
  const inp2=$('#nfn');if(inp2){inp2.focus();inp2.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#nfok');if(b)b.click()}})}
- const cl=$('#nfcl');if(cl)cl.onclick=()=>sharedFilesModal(files,true);
+ const cl=$('#nfcl');if(cl)cl.onclick=()=>{if(back)back();else sharedFilesModal(files,true)};
  const ok=$('#nfok');
  if(ok)ok.onclick=()=>{
   const raw=(inp2&&inp2.value||'').trim().replace(/^\.?\//,'');
@@ -983,6 +983,7 @@ const wrap=$('#wrap'),chatEl=$('#chat');
 const SV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC={
  app:SV('<path d="M4 5h16v14H4z"/><path d="M4 9h16"/><path d="M7.5 7h.01M10.5 7h.01"/>'),
+ plus:SV('<path d="M12 5v14M5 12h14"/>'),
  bug:SV('<path d="M8 9.5a4 4 0 0 1 8 0V13a4 4 0 0 1-8 0z"/><path d="M8 11H4.5M20 11h-3.5M8 15l-3 2M16 15l3 2M9.5 6.5 8 5M14.5 6.5 16 5"/>'),
  design:SV('<path d="M15.5 3.5 20.5 8.5 9 20H4v-5z"/><path d="M13.5 5.5 18.5 10.5"/>'),
  perf:SV('<path d="M13 2.5 4.5 14H10l-1 7.5L18.5 10H13z"/>'),
@@ -1019,7 +1020,7 @@ function sepHtml(ts){return '<div class="dsep"><span>'+esc(dayLabel(ts))+'</span
 function msgHtml(m,i,last){
  if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div><div class="acts"><button data-a="editm">تعديل الطلب</button>${tsHtml(m)}</div></div></div>`;
  const fin=!m.streaming;let pj='';
- if(fin&&m.content){let f=filesOf(m);if(last){const cc=cur();if(cc&&cc.files&&cc.files.length)f=cc.files}if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><div class="prow"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><button class="pren" data-a="renproj" title="تسمية المشروع" aria-label="تسمية المشروع">${IC.pen}</button></div><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}${HIST.some(h=>h.s===projScope())?'<button data-a="chg">إيه اللي اتغير؟</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
+ if(fin&&m.content){let f=filesOf(m);if(last){const cc=cur();if(cc&&cc.files&&cc.files.length)f=cc.files}if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><div class="prow"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><button class="pren" data-a="newfile" title="أضف ملف للمشروع" aria-label="أضف ملف للمشروع">${IC.plus}</button><button class="pren" data-a="renproj" title="تسمية المشروع" aria-label="تسمية المشروع">${IC.pen}</button></div><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}${HIST.some(h=>h.s===projScope())?'<button data-a="chg">إيه اللي اتغير؟</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner='';
  if(m.content){if(m.streaming){const sp=streamParts(m);inner='<div class="mdp">'+sp.pre+'</div><div class="mdt">'+sp.tail+'<span class="caret"></span></div>'}else inner=mdOf(m)}
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
@@ -1311,6 +1312,7 @@ wrap.addEventListener('click',async e=>{
  const msg=b.closest('.msg,.proj'),i=+msg.dataset.i,m=cur().msgs[i];
  if(a==='editm'){startEdit(i);return}
  if(a==='renproj'){renameProjectModal();return}
+ if(a==='newfile'){const ccN=cur();newFileModal((ccN&&ccN.files&&ccN.files.length)?ccN.files:(m&&m.content?filesOf(m):[]),closeModal);return}
  if(a==='cpm'){cp(m.content);toast('تم النسخ')}
  if(a==='regen')regen();
  if(a==='retry'){if(state.busy){toast('استنى الرد الحالي يخلص');return}regen();return}
