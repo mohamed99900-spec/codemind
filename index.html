@@ -54,13 +54,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #tools button:hover{border-color:var(--blue);background:var(--glass2)}
 .sec{padding:14px 18px 6px;color:var(--mut);font-size:var(--fs-11);letter-spacing:.2px}
 #hs{padding:0 14px 8px}#hq{width:100%;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--tx);font:13px/1.4 var(--sans);outline:0;transition:border-color var(--t1) var(--ease)}#hq::placeholder{color:var(--mut)}#hq:focus{border-color:rgba(76,194,241,.45);background:rgba(255,255,255,.07)}#hq::-webkit-search-cancel-button{filter:invert(.6)}#hist{flex:1;overflow:auto;padding:0 10px}
-.hi{display:flex;align-items:center;gap:6px;padding:11px 11px;border-radius:11px;cursor:pointer;color:var(--tx2);transition:background var(--t1) var(--ease)}
+.hi{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:11px 11px;border-radius:11px;cursor:pointer;color:var(--tx2);transition:background var(--t1) var(--ease)}
 .hi:hover{background:var(--glass)}.hi.on{background:var(--glass2);box-shadow:inset 0 0 0 1px rgba(139,92,246,.35)}
 .hi span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-13)}
 .hi i{font-style:normal;opacity:0;color:var(--mut);padding:0 6px}.hi:hover i{opacity:1}.hi i:hover{color:var(--bad)}
 .hi i[data-ren]:hover{color:var(--blue)}
 .hi .hren{flex:1;min-width:0;padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.09);border:1px solid rgba(76,194,241,.5);color:var(--tx);font:600 12.5px var(--font);outline:0}
 @media(hover:none){.hi i{opacity:.45}.hi i[data-ren]{opacity:.55}}
+.hi .hn{flex:none;font:600 10.5px var(--mono);color:#BFE6F8;background:rgba(76,194,241,.15);border:1px solid rgba(76,194,241,.3);border-radius:20px;padding:1px 7px;font-style:normal}
+.hi .hs{flex-basis:100%;margin:3px 0 0;font-size:var(--fs-11);line-height:1.6;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.hi .hs mark{background:rgba(76,194,241,.24);color:#DCEFFA;border-radius:4px;padding:0 2px}
+.hi.on .hs{color:#A9A3B8}
 .usage{margin:10px 14px 14px;padding:13px;border-radius:15px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--line);box-shadow:var(--hi)}
 .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin:9px 0;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}.bar>div{height:100%;background:var(--grad);border-radius:6px;transition:width 400ms var(--ease)}
 .usage .row{display:flex;justify-content:space-between;font-size:var(--fs-12);color:var(--mut)}
@@ -907,9 +911,30 @@ function renderLast(){const c=cur();if(!c)return;const i=c.msgs.length-1,m=c.msg
    RC=RC*0.7+(performance.now()-t0)*0.3;return}}
  el.outerHTML=msgHtml(m,i,true);if(near)chatEl.scrollTop=chatEl.scrollHeight;
  RC=RC*0.7+(performance.now()-t0)*0.3}
+function chatMatch(c,q){
+ const title=String(c.title||''),msgs=c.msgs||[];
+ let count=0,first=-1,snip='';
+ for(let i=0;i<msgs.length;i++){
+  const t=String(msgs[i].content||''),low=t.toLowerCase();
+  let idx=low.indexOf(q);
+  if(idx<0)continue;
+  while(idx>=0){
+   count++;
+   if(first<0){first=i;const a2=Math.max(0,idx-40),b2=Math.min(t.length,idx+q.length+90);snip=(a2>0?'…':'')+t.slice(a2,b2).replace(/\s+/g,' ')+(b2<t.length?'…':'')}
+   idx=low.indexOf(q,idx+q.length);
+  }
+ }
+ if(!count&&title.toLowerCase().indexOf(q)<0)return null;
+ return {count,first,snip,inTitle:title.toLowerCase().indexOf(q)>=0};
+}
+function hlSnip(s,q){const low=s.toLowerCase();let out='',i=0;
+ while(true){const j=low.indexOf(q,i);if(j<0){out+=esc(s.slice(i));break}
+  out+=esc(s.slice(i,j))+'<mark>'+esc(s.slice(j,j+q.length))+'</mark>';i=j+q.length}
+ return out}
 function renderHist(){const q=(state.q||'').trim().toLowerCase();
- const list=q?state.chats.filter(c=>((c.title||'')+' '+(c.msgs||[]).map(m=>(m.content||'').slice(0,4000)).join(' ')).toLowerCase().includes(q)):state.chats;
- $('#hist').innerHTML=list.map(c=>`<div class="hi ${c.id===state.cur?'on':''}" data-id="${c.id}"><span>💬 ${esc(c.title)}</span><i data-md="${c.id}" title="نزّل المحادثة كملف">⤓</i><i data-ren="${c.id}" title="تسمية المحادثة">✎</i><i data-del="${c.id}" title="حذف">✕</i></div>`).join('')||('<div class="sec">'+(q?'مفيش نتايج للبحث':'لسه مفيش محادثات')+'</div>')}
+ const rows=state.chats.map(c=>{const m=q?chatMatch(c,q):null;return (q&&!m)?null:{c,m}}).filter(Boolean);
+ $('#hist').innerHTML=rows.map(({c,m})=>`<div class="hi ${c.id===state.cur?'on':''}" data-id="${c.id}"${m&&m.count?` data-jump="${m.first}"`:''}><span>💬 ${esc(c.title)}</span>${m&&m.count?`<em class="hn">${m.count}</em>`:''}<i data-md="${c.id}" title="نزّل المحادثة كملف">⤓</i><i data-ren="${c.id}" title="تسمية المحادثة">✎</i><i data-del="${c.id}" title="حذف">✕</i>${m?`<p class="hs">${m.count?hlSnip(m.snip,q):'في عنوان المحادثة'}</p>`:''}</div>`).join('')||('<div class="sec">'+(q?'مفيش نتايج للبحث':'لسه مفيش محادثات')+'</div>')}
+
 function renameProjectModal(){
  const c=cur();if(!c)return;
  modal('<div class="mh"><div class="mi">'+IC.pen+'</div><div><h3>تسمية المشروع</h3><p class="fmeta">الاسم ده بيظهر في «مشاريعي» وفي القائمة الجانبية</p></div></div>'
@@ -977,7 +1002,7 @@ $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');
    const k=TRASH.indexOf(tr);if(k>=0){TRASH.splice(k,1);saveTrash()}
    $('#toast').classList.remove('on');$('#toast').innerHTML='';toast('رجعت المحادثة')};
   return}
- const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;closeFind();const cc=chatById(h.dataset.id);state.lastFiles=projFilesOf(cc);syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}});
+ const h=e.target.closest('.hi');if(h&&!state.busy&&!e.target.closest('.hren')){cancelEdit();state.cur=h.dataset.id;closeFind();const cc=chatById(h.dataset.id);state.lastFiles=projFilesOf(cc);syncPvo();render(true);if(innerWidth<=820)$('#app').classList.add('collapsed');const jp=h.dataset.jump;if(jp!=null)setTimeout(()=>jumpFind(+jp),260)}});
 wrap.addEventListener('click',async e=>{
  const s=e.target.closest('[data-s]');if(s){$('#in').value=SUGG[+s.dataset.s][2];autoGrow();$('#in').focus();return}
  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
