@@ -29,7 +29,8 @@
  --sans:"Noto Sans Arabic","IBM Plex Sans Arabic","Cairo","Tajawal","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+#chat,#side,.mc,#tools,.palr,#pvh,#fedit,textarea{overscroll-behavior:contain}
 body{background:var(--bg);color:var(--tx);font:var(--fs-15)/1.75 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
