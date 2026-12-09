@@ -1316,15 +1316,17 @@ wrap.addEventListener('click',async e=>{
  if(a==='retry'){if(state.busy){toast('استنى الرد الحالي يخلص');return}regen();return}
  if(a==='cont'){if(state.busy){toast('استنى الرد الحالي يخلص');return}contLast();return}
  const files=m&&m.content?filesOf(m):[];
- if(a==='openf'){const fo=files.find(x=>x.n===b.dataset.n);if(fo)showFile(fo,false,{mi:i});return}
- if(a==='zip')dl(zip(files),(cur().title||'project').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)+'.zip');
- if(a==='one'){const h1=buildPage(files);if(!h1){toast('مفيش ملف HTML يتعمل منه صفحة واحدة');return}
+ const ccP=cur(),lastMsg=!!(ccP&&ccP.msgs&&i===ccP.msgs.length-1);
+ const pf=(lastMsg&&ccP.files&&ccP.files.length)?ccP.files:files;
+ if(a==='openf'){const fo=pf.find(x=>x.n===b.dataset.n);if(fo)showFile(fo,false,{mi:i});return}
+ if(a==='zip')dl(zip(pf),(cur().title||'project').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)+'.zip');
+ if(a==='one'){const h1=buildPage(pf);if(!h1){toast('مفيش ملف HTML يتعمل منه صفحة واحدة');return}
   const nm1=((cur().title||'project').replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project');
   dl(new Blob([h1],{type:'text/html'}),nm1+'.html');
   toast('نزلت صفحة HTML واحدة شغالة لوحدها — مش محتاجة أي ملف تاني');return}
- if(a==='prev')openPreview(files,cur().title);
- if(a==='chg')whatsChanged(files);
- if(a==='share')doShare(files)});
+ if(a==='prev')openPreview(pf,cur().title);
+ if(a==='chg')whatsChanged(pf);
+ if(a==='share')doShare(pf)});
 function projScope(){
  const c=cur(),arr=state.lastFiles||[];
  const imp=IMPORTS.find(r=>r.files===arr);
