@@ -1255,9 +1255,27 @@ function showFile(f,edit,src){
    } else if(typeof dd==='string'){setDraft(null)}
    let dts=0;
    ta.addEventListener('input',()=>{markDirty();clearTimeout(dts);dts=setTimeout(()=>setDraft(ta.value),350)});
+   const insAt=(txt,sel)=>{const a=ta.selectionStart,b2=ta.selectionEnd;ta.value=ta.value.slice(0,a)+txt+ta.value.slice(b2);const p=a+(sel==null?txt.length:sel);ta.selectionStart=ta.selectionEnd=p;ta.dispatchEvent(new Event('input',{bubbles:true}))};
    ta.addEventListener('keydown',e=>{
-    if(e.key==='Tab'){e.preventDefault();const a=ta.selectionStart,b2=ta.selectionEnd;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(b2);ta.selectionStart=ta.selectionEnd=a+2}
-    else if(e.key==='Escape'){e.preventDefault();leave()}
+    if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+     e.preventDefault();
+     const v=ta.value,a=ta.selectionStart,ls=v.lastIndexOf('\n',a-1)+1;
+     const ind=(v.slice(ls,a).match(/^[ \t]*/)||[''])[0];
+     const prev=v[a-1]||'',next=v[a]||'',pairs={'{':'}','(':')','[':']'};
+     if(pairs[prev]&&next===pairs[prev]){insAt('\n'+ind+'  \n'+ind,1+ind.length+2)}
+     else{insAt('\n'+ind+(/[{([:]$/.test(prev)?'  ':''))}
+     return}
+    if(e.key==='Tab'){
+     e.preventDefault();
+     if(!e.shiftKey){insAt('  ');return}
+     const v=ta.value,a=ta.selectionStart,ls=v.lastIndexOf('\n',a-1)+1;
+     const lead=v.slice(ls).match(/^ +/);if(!lead)return;
+     const cut=Math.min(2,lead[0].length);
+     ta.value=v.slice(0,ls)+v.slice(ls+cut);
+     ta.selectionStart=ta.selectionEnd=Math.max(ls,a-cut);
+     ta.dispatchEvent(new Event('input',{bubbles:true}));
+     return}
+    if(e.key==='Escape'){e.preventDefault();leave()}
     else if((e.ctrlKey||e.metaKey)&&(e.key==='s'||e.key==='S')){e.preventDefault();doSave()}});
    beforeClose=()=>{if(ta.value===f.c){setDraft(null);return true}askSave();return false}};
   if(ok)ok.onclick=doSave;
