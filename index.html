@@ -268,6 +268,7 @@ mark.fh.cur{background:#fbbf24;color:#1a1200}
 .proj .pb button{padding:9px 15px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-size:var(--fs-13);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
 .proj .pb button:hover{border-color:rgba(76,194,241,.4)}
 .proj .pb button.g{background:var(--grad);border:0;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(99,102,241,.32)}
+@media(max-width:480px){.proj .pb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.proj .pb button{width:100%;padding:10px 8px}.proj .pb button:last-child{grid-column:1/-1}}
 /* ---------- composer ---------- */
 #editbar{display:none;align-items:center;gap:10px;max-width:1000px;margin:0 auto 8px;padding:9px 12px;border-radius:13px;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.42);color:var(--tx);font:600 12.5px var(--font);pointer-events:auto}
 #editbar.on{display:flex}
@@ -504,6 +505,13 @@ body.shared #pvs{background:#0b0a0d}
 @media(max-width:400px){.mc .mh .fmeta.dfmeta{font-size:11px}}
 @media(max-width:400px){.dft{min-width:0}.dfr{grid-template-columns:32px minmax(0,1fr)}.dfr .dfl:first-child{display:none}.dfx{padding:0 7px;white-space:pre-wrap;overflow-wrap:anywhere}}
 @media(max-width:340px){.mc .mh .fmeta.dfmeta{font-size:10px}}
+.chgs{display:flex;flex-direction:column;gap:8px}
+.chg{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--glass2)}
+.cgn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px var(--mono);direction:ltr;text-align:left;color:var(--tx)}
+.cgc{font:600 12px var(--mono);flex:none;direction:ltr}
+.chg button{padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);font:600 12.5px var(--sans);cursor:pointer;flex:none;transition:background var(--t1) var(--ease)}
+.chg button:hover{background:rgba(255,255,255,.13)}
+@media(max-width:400px){.cgn{font-size:12px}.chg{padding:9px 10px;gap:8px}}
 </style>
 </head>
 <body>
@@ -1010,7 +1018,7 @@ function sepHtml(ts){return '<div class="dsep"><span>'+esc(dayLabel(ts))+'</span
 function msgHtml(m,i,last){
  if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div><div class="acts"><button data-a="editm">تعديل الطلب</button>${tsHtml(m)}</div></div></div>`;
  const fin=!m.streaming;let pj='';
- if(fin&&m.content){let f=filesOf(m);if(last){const cc=cur();if(cc&&cc.files&&cc.files.length)f=cc.files}if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><div class="prow"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><button class="pren" data-a="renproj" title="تسمية المشروع" aria-label="تسمية المشروع">${IC.pen}</button></div><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
+ if(fin&&m.content){let f=filesOf(m);if(last){const cc=cur();if(cc&&cc.files&&cc.files.length)f=cc.files}if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><div class="prow"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><button class="pren" data-a="renproj" title="تسمية المشروع" aria-label="تسمية المشروع">${IC.pen}</button></div><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}${HIST.some(h=>h.s===projScope())?'<button data-a="chg">إيه اللي اتغير؟</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner='';
  if(m.content){if(m.streaming){const sp=streamParts(m);inner='<div class="mdp">'+sp.pre+'</div><div class="mdt">'+sp.tail+'<span class="caret"></span></div>'}else inner=mdOf(m)}
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
@@ -1314,6 +1322,7 @@ wrap.addEventListener('click',async e=>{
   dl(new Blob([h1],{type:'text/html'}),nm1+'.html');
   toast('نزلت صفحة HTML واحدة شغالة لوحدها — مش محتاجة أي ملف تاني');return}
  if(a==='prev')openPreview(files,cur().title);
+ if(a==='chg')whatsChanged(files);
  if(a==='share')doShare(files)});
 function projScope(){
  const c=cur(),arr=state.lastFiles||[];
@@ -1701,6 +1710,25 @@ function diffHunks(ops,ctx){
  for(let k=0;k<ops.length;k++){if(!show[k])continue;if(cur&&k-prev>1){out.push(cur);cur=null}
   if(!cur)cur=[];cur.push(ops[k]);prev=k}
  if(cur)out.push(cur);return out}
+function changedFiles(files,scope){
+ const out=[];
+ (files||[]).forEach(f=>{const h=histFor(scope,f.n);if(!h||h.c===f.c)return;
+  const A=String(h.c||'').split('\n'),B=String(f.c||'').split('\n');
+  const ops=diffOps(A,B);let add=0,del=0;
+  ops.forEach(o=>{if(o[0]==='+')add++;else if(o[0]==='-')del++});
+  if(add||del)out.push({f:f,add:add,del:del,prev:h})});
+ return out}
+function whatsChanged(files){
+ const scope=projScope(),ch=changedFiles(files||[],scope);
+ if(!ch.length){toast('مفيش تغييرات محفوظة على المشروع ده');return}
+ let ta=0,td=0;ch.forEach(x=>{ta+=x.add;td+=x.del});
+ const head=ch.length===1?'ملف واحد اتغير':ch.length===2?'ملفين اتغيروا':ch.length+' ملفات اتغيرت';
+ modal('<div class="mh"><div class="mi">'+IC.file+'</div><div style="flex:1;min-width:0"><h3>إيه اللي اتغير؟</h3><p class="fmeta dfmeta">'+head+' \u00b7 <span class="dfplus">+'+ta+'</span> <span class="dfminus">\u2212'+td+'</span></p></div></div>'
+  +'<div class="mb"><div class="chgs">'+ch.map(x=>'<div class="chg"><span class="cgn">'+esc(x.f.n)+'</span><em class="cgc"><span class="dfplus">+'+x.add+'</span> <span class="dfminus">\u2212'+x.del+'</span></em><button data-df="'+esc(x.f.n)+'">شوف الفرق</button></div>').join('')+'</div>'
+  +'<div class="mrow"><button id="chgcls">إغلاق</button></div></div>');
+ const cs=$('#chgcls');if(cs)cs.onclick=closeModal;
+ document.querySelectorAll('#mc [data-df]').forEach(b=>{b.onclick=()=>{const it=ch.filter(x=>x.f.n===b.getAttribute('data-df'))[0];if(it)showDiff(it.f,null)}});
+}
 function showDiff(f,src){
  const hv=histFor(projScope(),f.n);if(!hv)return;
  const A=String(hv.c||'').split('\n'),B=String(f.c||'').split('\n');
