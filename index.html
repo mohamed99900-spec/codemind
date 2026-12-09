@@ -418,17 +418,17 @@ body.shared #pvs{background:#0b0a0d}
 #toast{position:fixed;bottom:112px;left:50%;width:max-content;max-width:calc(100vw - 28px);transform:translateX(-50%) translateY(16px);padding:10px 19px;border-radius:30px;background:rgba(24,20,32,.96);border:1px solid rgba(76,194,241,.4);box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease);z-index:200;pointer-events:none;font-size:var(--fs-13)}
 #toast{display:flex;align-items:center;gap:8px}#toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}#toast button{padding:5px 12px;border-radius:20px;border:0;background:var(--grad);color:#fff;font:600 12px var(--sans);cursor:pointer}
 /* ---------- زر أحدث ---------- */
-#jmp{position:absolute;inset-inline-start:14px;bottom:120px;z-index:6;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:18px;background:rgba(30,26,40,.94);backdrop-filter:blur(20px) saturate(130%);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.5);color:var(--tx);font:600 var(--fs-12)/1 var(--sans);opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease),border-color var(--t2) var(--ease),box-shadow var(--t2) var(--ease)}
-#jmp.on{opacity:1;transform:none;pointer-events:auto}
-#jmp:hover{border-color:rgba(76,194,241,.45)}
-#jmp:active{transform:scale(.96)}
-#jmp svg{width:15px;height:15px;stroke:var(--blue);fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#jmp.new{border-color:rgba(76,194,241,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.5),0 0 0 3px rgba(76,194,241,.13)}
+#jmp{display:none;align-items:center;justify-content:center;gap:7px;width:100%;height:30px;margin:0 0 8px;padding:0 10px;border-radius:11px;background:linear-gradient(180deg,rgba(76,194,241,.12),rgba(76,194,241,.035));border:1px solid rgba(76,194,241,.22);color:var(--tx2);font:600 var(--fs-12)/1 var(--sans);transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease),color var(--t1) var(--ease)}
+#jmp.on{display:flex}
+#jmp:hover{background:rgba(76,194,241,.17);border-color:rgba(76,194,241,.42);color:var(--tx)}
+#jmp:active{background:rgba(76,194,241,.22)}
+#jmp svg{width:14px;height:14px;stroke:var(--blue);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#jmp.new{border-color:rgba(76,194,241,.5);background:linear-gradient(180deg,rgba(76,194,241,.2),rgba(76,194,241,.07));color:var(--tx)}
 #jmpn{display:none;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--grad);color:#fff;font:700 10.5px/17px var(--sans);text-align:center}
 #jmpn.on{display:block}
 #jmp.live svg{animation:jmpPulse 1.15s var(--ease) infinite}
 @keyframes jmpPulse{0%,100%{transform:translateY(-1px);opacity:.7}50%{transform:translateY(2px);opacity:1}}
-@media (max-width:520px){#jmp{height:32px;padding:0 11px;inset-inline-start:12px}}
+@media (max-width:520px){#jmp{height:32px;margin-bottom:9px;font-size:13px}}
 #shade{display:none}
 /* ---------- responsive ---------- */
 @media(max-width:820px){
@@ -498,6 +498,7 @@ body.shared #pvs{background:#0b0a0d}
  <div id="findp"><div id="frow"><span class="fic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><input id="findq" type="search" placeholder="ابحث في المحادثة…" autocomplete="off"><button id="findx" title="إغلاق البحث"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="findc"></div><div id="findr"></div></div>
  <div id="chat"><div class="wrap" id="wrap"></div></div>
  <div id="dock"><div id="editbar"><span id="editt">بتعدّل رسالة سابقة — الإرسال هيمسح كل اللي بعدها</span><button id="editx" title="إلغاء التعديل">✕</button></div><div id="box">
+  <button id="jmp" type="button" aria-label="انزل لأحدث رسالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg><span>أحدث رسالة</span><b id="jmpn"></b></button>
   <div class="atts" id="atts"></div>
   <textarea id="in" rows="1" placeholder="اكتب طلبك البرمجي… (الصق صورة أو اسحب ملف هنا)"></textarea>
   <div class="brow">
@@ -507,7 +508,6 @@ body.shared #pvs{background:#0b0a0d}
    <button id="send" title="إرسال">➤</button>
   </div>
  </div><div class="hint"><span class="kb">Enter للإرسال · Shift+Enter سطر جديد · </span>CodeMind ممكن يغلط، راجع الكود قبل النشر</div></div>
- <button id="jmp" type="button" aria-label="انزل لأحدث رسالة" title="انزل لأحدث رسالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 12l6 6 6-6"/></svg><span>أحدث</span><b id="jmpn"></b></button>
 </section>
 </div>
 <input type="file" id="fimg" accept="image/*" multiple hidden>
@@ -539,7 +539,7 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
  if(mo&&mo.classList.contains('open')){e.style.top='18px';e.style.bottom='auto';return}
- const j=$('#jmp'),up=(j&&j.classList.contains('on'))?44:0;
+ const j=$('#jmp'),up=0;
  e.style.top='auto';e.style.bottom=((d?d.offsetHeight:98)+14+up)+'px'}
 function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},2200)}
 function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
@@ -955,24 +955,20 @@ function msgHtml(m,i,last){
  const cut=fin&&last&&m.content&&(fenceOpen(m.content)||unfinishedPage(m));
  const acts=fin?`<div class="acts"><button data-a="cpm">نسخ الرد</button>${cut?'<button class="g" data-a="cont">كمّل الملف</button>':''}${last?'<button data-a="regen">↻ إعادة توليد</button>':''}</div>`:'';
  return `<div class="msg ai" data-i="${i}" data-err="${esc(m.err||'')}"><div class="av">CM</div><div class="body"><div class="md">${inner}</div>${pj}${acts}</div></div>`}
-function fitBottom(){const d=document.getElementById('dock'),w=document.querySelector('.wrap');if(d&&w)w.style.paddingBottom=(d.offsetHeight+30)+'px';jmpPos()}
+function fitBottom(){const d=document.getElementById('dock'),w=document.querySelector('.wrap');if(d&&w)w.style.paddingBottom=(d.offsetHeight+30)+'px'}
 /* ---------- زر «أحدث» ---------- */
 let JMPN=0,JMPON=false,JMPQ=0;
-function jmpPos(){const e=$('#jmp'),d=$('#dock');if(e)e.style.bottom=((d?d.offsetHeight:98)+6)+'px'}
 function jmpBadge(){const n=$('#jmpn'),e=$('#jmp');if(!n||!e)return;n.textContent=JMPN>9?'9+':String(JMPN);n.classList.toggle('on',JMPN>0);e.classList.toggle('new',JMPN>0)}
 function jmpDist(){return chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight}
-function jmpSync(){const e=$('#jmp');if(!e)return;const on=jmpDist()>260;
- if(!state.busy)e.classList.remove('live');
- if(on!==JMPON){JMPON=on;e.classList.toggle('on',on);if(!on){JMPN=0;jmpBadge();e.classList.remove('live')}}
- jmpPos()}
+function jmpSet(on){const e=$('#jmp');if(!e||on===JMPON)return;JMPON=on;e.classList.toggle('on',on);if(!on){JMPN=0;jmpBadge();e.classList.remove('live')}fitBottom()}
+function jmpSync(){const e=$('#jmp');if(!e)return;if(!state.busy)e.classList.remove('live');jmpSet(jmpDist()>260)}
 function jmpLater(){if(JMPQ)return;JMPQ=requestAnimationFrame(()=>{JMPQ=0;jmpSync()})}
-function jmpShow(){const e=$('#jmp');if(!e)return;if(!JMPON){JMPON=true;e.classList.add('on');jmpPos()}}
+function jmpShow(){jmpSet(true)}
 function jmpNew(n){jmpShow();JMPN+=(n||1);jmpBadge()}
 function jmpLive(){const e=$('#jmp');if(!e||!state.busy)return;e.classList.add('live');jmpShow()}
-function jmpGo(){const e=$('#jmp');JMPN=0;jmpBadge();if(e)e.classList.remove('live','on');JMPON=false;chatEl.scrollTo({top:chatEl.scrollHeight,behavior:'smooth'})}
+function jmpGo(){const e=$('#jmp');JMPN=0;jmpBadge();if(e)e.classList.remove('live');jmpSet(false);chatEl.scrollTo({top:chatEl.scrollHeight,behavior:'smooth'})}
 chatEl.addEventListener('scroll',jmpLater,{passive:true});
 $('#jmp').onclick=jmpGo;
-try{if(window.ResizeObserver)new ResizeObserver(()=>jmpPos()).observe($('#dock'))}catch(e){}
 window.addEventListener('resize',()=>setTimeout(fitBottom,60));
 function render(stick){try{syncDraft()}catch(e){}const c=cur();const near=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<140;
  if(!c||!c.msgs.length){wrap.innerHTML=welcome();$('#ttl').textContent='محادثة جديدة';setTimeout(fitBottom,0)}
