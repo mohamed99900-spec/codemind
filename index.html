@@ -35,6 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:padding-box}
 #app{display:flex;height:100%;height:var(--vvh,100dvh)}
+button,a,summary,label,select,input,textarea,.hi,.card,[role=button],[data-act]{touch-action:manipulation}
 body.kbd .hint{display:none}
 body.kbd #welcome{padding:2vh 0 0}body.kbd #welcome .logo,body.kbd #welcome .eyebrow,body.kbd #welcome p,body.kbd #welcome .cards{display:none}body.kbd #welcome h1{margin:0}
 /* ---------- panels ---------- */
@@ -589,7 +590,7 @@ function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
  if(mo&&mo.classList.contains('open')){const tp=$('#top');const hb=tp?Math.round(tp.getBoundingClientRect().bottom):0;e.style.top=(hb+10)+'px';e.style.bottom='auto';return}
  const j=$('#jmp'),up=0;
  e.style.top='auto';e.style.bottom=((d?d.offsetHeight:98)+14+up)+'px'}
-function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.style.pointerEvents='none';e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},1900)}
+function toast(t){if(/^(نسخت|تم النسخ|تم نسخ)/.test(t||''))buzz(6);const e=$('#toast');toastPos();e.textContent=t;e.style.pointerEvents='none';e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},1900)}
 addEventListener('resize',()=>{const e=$('#toast');if(e&&e.classList.contains('on'))toastPos()});
 function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.style.pointerEvents='';e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
 /* ---------- helpers ---------- */
@@ -2531,7 +2532,8 @@ function startEdit(i){
 }
 function cancelEdit(){state.editAt=null;const eb=$('#editbar');if(eb)eb.classList.remove('on')}
 $('#editx').onclick=cancelEdit;
-async function onSend(){if(state.busy){stopGen();return}
+function buzz(n){try{if(navigator.vibrate&&(window.matchMedia&&matchMedia('(pointer:coarse)').matches))navigator.vibrate(n||8)}catch(e){}}
+async function onSend(){if(state.busy){stopGen();return}buzz(8);
  if(state.atts.some(a=>a.busy)){toast('استنى لحد ما الملفات تخلص قراءة');return}
  const txt=inp.value.trim();if(!txt&&!state.atts.length)return;
  
