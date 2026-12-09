@@ -288,6 +288,11 @@ mark.fh.cur{background:#fbbf24;color:#1a1200}
 .pali .plt b{display:block;font:600 var(--fs-13) var(--font);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pali .plt small{display:block;font-size:var(--fs-11);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .pali .plg{flex:none;font-size:var(--fs-11);color:var(--mut);background:rgba(255,255,255,.05);border-radius:20px;padding:2px 8px}
+.pali .plt small mark{background:rgba(76,194,241,.26);color:#DCEFFA;border-radius:3px;padding:0 1px}
+.pali .pln{font:600 10.5px var(--mono);color:var(--blue);font-style:normal;margin-inline-start:7px}
+.pali2{flex-wrap:wrap}
+.pali2 .palc{flex:1 1 100%;min-width:0;display:block;font:var(--fs-11) var(--mono);color:var(--tx2);background:rgba(0,0,0,.3);border-radius:6px;padding:4px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left;margin-top:3px}
+.pali2 .palc mark{background:rgba(76,194,241,.3);color:var(--tx);border-radius:3px;padding:0 1px}
 .pali.on{background:var(--glass2);box-shadow:inset 0 0 0 1px rgba(139,92,246,.35)}
 .pali.on .plt b{color:#fff}
 .pali.on .plg{color:var(--blue);background:rgba(76,194,241,.13)}
@@ -1044,8 +1049,41 @@ function paletteItems(){
  IMPORTS.forEach(r=>{const f=r.files||[];
   add('مشروع',r.name,arCount(f.length,'ملف واحد','ملفين','ملفات','ملف')+' · مستورد',()=>{state.lastFiles=f;syncPvo();openPreview(f,r.name)})});
  projList().forEach(pr=>(pr.f||[]).forEach(f=>add('ملف',f.n,(pr.c.title||'مشروع')+' · '+arCount(((f.c||'').match(/\n/g)||[]).length+1,'سطر واحد','سطرين','سطور','سطر'),()=>{projOpen(pr);showFile(f,false,{arr:true})})));
- IMPORTS.forEach(r=>(r.files||[]).forEach(f=>add('ملف',f.n,r.name+' · مستورد',()=>{state.lastFiles=r.files;syncPvo();showFile(f,false,{arr:true})})));
+ IMPORTS.forEach(r=>(r.files||[]).forEach(f=>add('ملف',f.n,r.name,()=>{state.lastFiles=r.files;syncPvo();showFile(f,false,{arr:true})})));
  return out;
+}
+function palContent(q){
+ const out=[];
+ let cn=0;
+ for(const c of state.chats){
+  if(cn>=4)break;
+  const msgs=c.msgs||[];
+  for(let i=msgs.length-1;i>=0&&cn<4;i--){
+   const t=String(msgs[i].content||''),low=t.toLowerCase(),k=low.indexOf(q);
+   if(k<0)continue;
+   const a2=Math.max(0,k-40),b2=Math.min(t.length,k+q.length+80);
+   const snip=(a2>0?'…':'')+t.slice(a2,b2).replace(/\s+/g,' ')+(b2<t.length?'…':'');
+   out.push({tag:'رسالة',label:c.title||'محادثة',sub:snip,hl:true,run:()=>{
+    state.cur=c.id;state.lastFiles=projFilesOf(c);syncPvo();closeFind();render(true);
+    if(innerWidth<=820)$('#app').classList.add('collapsed');
+    setTimeout(()=>jumpFind(i),280)}});
+   cn++;break
+  }
+ }
+ let fn=0;
+ const scan=(files,opener)=>{
+  if(fn>=4||!files||!files.length)return;
+  const r=codeHits(files,q);
+  (r.files||[]).forEach(fh=>{
+   if(fn>=4)return;
+   const f=files[fh.fi],h=fh.hits&&fh.hits[0];if(!f||!h)return;
+   out.push({tag:'كود',label:fh.n,note:'سطر '+h.ln,code:h.pre+h.mid+h.post,run:()=>opener(f,h.ln)});
+   fn++
+  })
+ };
+ projList().forEach(pr=>scan(pr.f||[],(f,ln)=>{projOpen(pr);showFile(f,false,{arr:true},ln)}));
+ IMPORTS.forEach(r=>scan(r.files||[],(f,ln)=>{state.lastFiles=r.files;syncPvo();showFile(f,false,{arr:true},ln)}));
+ return out
 }
 function palPaint(){
  const q=($('#pali').value||'').trim().toLowerCase();
@@ -1055,10 +1093,14 @@ function palPaint(){
   const ap=(a.it.label||'').toLowerCase().indexOf(q),bp=(b.it.label||'').toLowerCase().indexOf(q);
   const ar=ap===0?0:ap>0?1:2,br=bp===0?0:bp>0?1:2;
   return ar-br||a.ix-b.ix});
- PAL.shown=f.slice(0,60).map(x=>x.it);
+ let shown=f.slice(0,40).map(x=>x.it);
+ if(q.length>=3)shown=shown.concat(palContent(q));
+ PAL.shown=shown.slice(0,60);
  if(PAL.sel>=PAL.shown.length)PAL.sel=0;
  const box=$('#palr');if(!box)return;
- box.innerHTML=PAL.shown.length?PAL.shown.map((it,i)=>`<button class="pali${i===PAL.sel?' on':''}" data-pi="${i}"><span class="plt"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span><span class="plg">${esc(it.tag||'')}</span></button>`).join(''):'<div class="pfn">مفيش حاجة بالاسم ده</div>';
+ box.innerHTML=PAL.shown.length?PAL.shown.map((it,i)=>{
+  const code=it.code?`<code class="palc" dir="ltr">${hlSnip(it.code,q)}</code>`:'';
+  return `<button class="pali${it.code?' pali2':''}${i===PAL.sel?' on':''}" data-pi="${i}"><span class="plt"><b>${esc(it.label)}${it.note?`<em class="pln">${esc(it.note)}</em>`:''}</b>${it.sub?`<small>${it.hl?hlSnip(it.sub,q):esc(it.sub)}</small>`:''}</span><span class="plg">${esc(it.tag||'')}</span>${code}</button>`}).join(''):'<div class="pfn">مفيش حاجة بالاسم ده</div>';
  const on=box.querySelector('.pali.on');if(on)on.scrollIntoView({block:'nearest'});
 }
 function palOpen(){
