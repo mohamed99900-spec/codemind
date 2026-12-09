@@ -589,7 +589,7 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).sli
 function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
  if(mo&&mo.classList.contains('open')){const tp=$('#top');const hb=tp?Math.round(tp.getBoundingClientRect().bottom):0;e.style.top=(hb+10)+'px';e.style.bottom='auto';return}
  const j=$('#jmp'),up=0;
- e.style.top='auto';e.style.bottom=((d?d.offsetHeight:98)+14+up)+'px'}
+ const cb=$('#in')&&$('#in').parentElement;let bt=(d?d.offsetHeight:98)+14+up;if(cb){const r=cb.getBoundingClientRect();if(r.height>0)bt=Math.max(12,Math.round(document.documentElement.clientHeight-r.top+6))}e.style.top='auto';e.style.bottom=bt+'px'}
 function toast(t){if(/^(نسخت|تم النسخ|تم نسخ)/.test(t||''))buzz(6);const e=$('#toast');toastPos();e.textContent=t;e.style.pointerEvents='none';e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},1900)}
 addEventListener('resize',()=>{const e=$('#toast');if(e&&e.classList.contains('on'))toastPos()});
 function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.style.pointerEvents='';e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
