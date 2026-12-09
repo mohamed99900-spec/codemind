@@ -2615,7 +2615,7 @@ window.addEventListener('popstate',()=>{if(ignore>0){ignore--;return}
  setTimeout(()=>{if(openCount()>pushed){history.pushState({cm:pushed+1},'');pushed++}},40)});
 const mo=new MutationObserver(later);
 ['imgv','pal','mo','pv','app','findp'].forEach(id=>{const e=E(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['class']})});
-window.cmBackState=()=>({pushed,open:openCount()});
+window.cmBackState=()=>({pushed,open:openCount()});window.cmCloseTop=function(){const d=defs.find(d=>d[1]());if(!d)return false;d[2]();return true};
 })();
 
 ;(function(){const app=document.getElementById('app');if(!app)return;let sx=0,sy=0,st=0,tr=null,ok=false;
