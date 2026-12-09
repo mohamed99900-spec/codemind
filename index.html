@@ -571,6 +571,17 @@ function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0]);
  return new Blob([...parts,...cen,end],{type:'application/zip'})}
 function dl(blob,name){if(window.AndroidBridge){const r=new FileReader();r.onload=()=>{try{window.AndroidBridge.save(name,String(r.result).split(',')[1]||'',blob.type||'application/octet-stream');toast('اتحفظ في التنزيلات: '+name)}catch(e){toast('تعذر الحفظ')}};r.readAsDataURL(blob);return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+
+function mdSafe(s){return String(s||'محادثة').replace(/[\\/:*?"<>|\n\r\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'محادثة'}
+function chatMd(c){
+ const d=new Date((c&&c.ts)||Date.now());
+ const when=d.toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})+' — '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+ const out=['# '+String((c&&c.title)||'محادثة'),'','CodeMind · '+when,''];
+ if(c&&c.files&&c.files.length){out.push('## ملفات المشروع','');c.files.forEach(f=>out.push('- '+f.n+' ('+fmtLen(String(f.c||'').length)+')'));out.push('')}
+ ((c&&c.msgs)||[]).forEach(m=>{out.push('## '+(m.role==='user'?'أنت':'CodeMind'),'');out.push(String(m.content||'').trim()||'_(فاضي)_');out.push('')});
+ return out.join('\n');
+}
+function dlChat(c){const md=chatMd(c);dl(new Blob([md],{type:'text/markdown;charset=utf-8'}),mdSafe(c&&c.title)+'.md');toast('اتنزلت المحادثة كملف')}
 const EXT={javascript:'js',js:'js',typescript:'ts',ts:'ts',python:'py',py:'py',html:'html',css:'css',json:'json',java:'java',cpp:'cpp',c:'c',csharp:'cs',cs:'cs',php:'php',sql:'sql',dart:'dart',kotlin:'kt',swift:'swift',go:'go',rust:'rs',bash:'sh',sh:'sh',yaml:'yml',yml:'yml',markdown:'md',md:'md',jsx:'jsx',tsx:'tsx',xml:'xml',ruby:'rb'};
 /* ---------- project: preview + share ---------- */
 const PVSHIM='<script>(function(){var ok=false;try{window.localStorage.getItem("_");ok=true}catch(e){}if(!ok){var s={};var sh={getItem:function(k){return k in s?s[k]:null},setItem:function(k,v){s[k]=String(v)},removeItem:function(k){delete s[k]},clear:function(){s={}},key:function(i){var a=Object.keys(s);return i<a.length?a[i]:null}};try{Object.defineProperty(sh,"length",{get:function(){return Object.keys(s).length}})}catch(e){}try{Object.defineProperty(window,"localStorage",{value:sh,configurable:true});Object.defineProperty(window,"sessionStorage",{value:sh,configurable:true})}catch(e){}}function show(m){try{if(window.parent&&window.parent!==window)window.parent.postMessage({cm:"pverr",m:m},"*")}catch(e){}try{var d=document.createElement("div");d.setAttribute("style","position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#7f1d1d;color:#fff;font:12px/1.5 ui-monospace,monospace;padding:8px 12px;direction:ltr;text-align:left;max-height:45%;overflow:auto;white-space:pre-wrap");d.textContent="Runtime error: "+m;if(document.body){document.body.appendChild(d)}else{document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(d)})}}catch(e){}}window.addEventListener("error",function(e){show((e.message||"")+(e.lineno?" (line "+e.lineno+")":""))},true);window.addEventListener("unhandledrejection",function(e){show("Unhandled promise rejection: "+((e.reason&&e.reason.message)||e.reason))});document.addEventListener("click",function(e){if(window.parent===window)return;var t=e.target;while(t&&t.nodeType===1&&t.tagName!=="A"){t=t.parentNode}if(!t||t.tagName!=="A")return;var h=t.getAttribute("href")||"";if(!h||h.charAt(0)==="#"||h.slice(0,2)==="//"||/^[a-z][a-z0-9+.-]*:/i.test(h))return;e.preventDefault();try{if(window.parent&&window.parent!==window)window.parent.postMessage({cm:"pvn",h:h},"*")}catch(x){}},true);})()<\/script>';
@@ -898,7 +909,7 @@ function renderLast(){const c=cur();if(!c)return;const i=c.msgs.length-1,m=c.msg
  RC=RC*0.7+(performance.now()-t0)*0.3}
 function renderHist(){const q=(state.q||'').trim().toLowerCase();
  const list=q?state.chats.filter(c=>((c.title||'')+' '+(c.msgs||[]).map(m=>(m.content||'').slice(0,4000)).join(' ')).toLowerCase().includes(q)):state.chats;
- $('#hist').innerHTML=list.map(c=>`<div class="hi ${c.id===state.cur?'on':''}" data-id="${c.id}"><span>💬 ${esc(c.title)}</span><i data-ren="${c.id}" title="تسمية المحادثة">✎</i><i data-del="${c.id}" title="حذف">✕</i></div>`).join('')||('<div class="sec">'+(q?'مفيش نتايج للبحث':'لسه مفيش محادثات')+'</div>')}
+ $('#hist').innerHTML=list.map(c=>`<div class="hi ${c.id===state.cur?'on':''}" data-id="${c.id}"><span>💬 ${esc(c.title)}</span><i data-md="${c.id}" title="نزّل المحادثة كملف">⤓</i><i data-ren="${c.id}" title="تسمية المحادثة">✎</i><i data-del="${c.id}" title="حذف">✕</i></div>`).join('')||('<div class="sec">'+(q?'مفيش نتايج للبحث':'لسه مفيش محادثات')+'</div>')}
 function renameProjectModal(){
  const c=cur();if(!c)return;
  modal('<div class="mh"><div class="mi">'+IC.pen+'</div><div><h3>تسمية المشروع</h3><p class="fmeta">الاسم ده بيظهر في «مشاريعي» وفي القائمة الجانبية</p></div></div>'
@@ -955,6 +966,7 @@ document.addEventListener('click',e=>{const p=$('#findp');if(!p||!p.classList.co
 function setBtn(){const b=$('#send');b.classList.toggle('stop',state.busy);b.textContent=state.busy?'■':'➤';b.title=state.busy?'إيقاف التوليد':'إرسال'}
 /* ---------- events ---------- */
 $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');if(rn){startRename(rn.dataset.ren);return}
+ const md=e.target.closest('[data-md]');if(md){const cc=chatById(md.dataset.md);if(cc)dlChat(cc);return}
  const d=e.target.closest('[data-del]');if(d){if(state.busy)return;
   const i=state.chats.findIndex(c=>c.id===d.dataset.del);if(i<0)return;const gone=state.chats[i];
   state.chats.splice(i,1);if(state.cur===gone.id){state.cur=null;state.lastFiles=[];syncPvo()}
