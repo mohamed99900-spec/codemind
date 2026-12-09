@@ -2614,6 +2614,19 @@ const mo=new MutationObserver(later);
 window.cmBackState=()=>({pushed,open:openCount()});
 })();
 
+;(function(){const app=document.getElementById('app');if(!app)return;let sx=0,sy=0,st=0,tr=null,ok=false;
+const mobile=()=>innerWidth<=820;
+const anyOverlay=()=>['mo','pv','pal','imgv'].some(id=>{const e=document.getElementById(id);return e&&(e.classList.contains('open')||e.classList.contains('on'))});
+function blocked(t){while(t&&t!==document.body){if(t.nodeType===1){if(t.id==='chat'||t.id==='main'||t.id==='app')return false;const n=t.tagName;if(n==='PRE'||n==='CODE'||n==='TEXTAREA'||n==='INPUT'||n==='IFRAME'||n==='TABLE')return true;if(t.scrollWidth>t.clientWidth+4){const o=getComputedStyle(t).overflowX;if(o==='auto'||o==='scroll')return true}}t=t.parentNode}return false}
+document.addEventListener('touchstart',e=>{ok=false;if(!mobile()||e.touches.length!==1||anyOverlay())return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();tr=e.target;const open=!app.classList.contains('collapsed');
+ if(open)ok='close';else if(sx>innerWidth*0.55&&!blocked(tr))ok='open'},{passive:true});
+document.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0];const dx=t.clientX-sx,dy=t.clientY-sy;const dt=Date.now()-st;const m=ok;ok=false;
+ if(dt>700||Math.abs(dy)>Math.abs(dx)*0.45||Math.abs(dx)<70)return;
+ if(m==='open'&&dx<0)app.classList.remove('collapsed');
+ else if(m==='close'&&dx>0)app.classList.add('collapsed')},{passive:true});
+document.addEventListener('touchcancel',()=>{ok=false},{passive:true});
+window.cmSwipeOK=true;})();
+
 ;(function(){const vv=window.visualViewport;if(!vv)return;const root=document.documentElement;let full=Math.max(innerHeight,vv.height),last=-1;
 window.cmFitVV=function(h,f){const kb=f-h>120;const v=kb?Math.round(h):0;if(v===last)return kb;last=v;if(kb){root.style.setProperty('--vvh',v+'px');document.body.classList.add('kbd')}else{root.style.removeProperty('--vvh');document.body.classList.remove('kbd')}try{fitBottom();jmpSync()}catch(e){}return kb};
 function fit(){if(vv.height>full)full=vv.height;const kb=cmFitVV(vv.height,full);if(kb){window.scrollTo(0,0);const c=document.querySelector('#chat');if(c&&document.activeElement&&document.activeElement.id==='in')c.scrollTop=c.scrollHeight}}
