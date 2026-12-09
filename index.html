@@ -2582,7 +2582,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  state.lastFiles=state.cur?projFilesOf(cur()):[];
  syncPvo();
  render(true);
- if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}catch(e){}}
+ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}catch(e){}try{navigator.serviceWorker.addEventListener('message',function(ev){if(ev.data&&ev.data.cm==='update'){toastAct('<span>فيه نسخة أحدث من CodeMind</span><button id="cmupd">حدّث</button>',15000);const b=$('#cmupd');if(b)b.onclick=()=>location.reload()}})}catch(e){}}
  window.__cmState=()=>state;
  function rememberCur(){try{LS.set('cm_cur',state.cur||'')}catch(e){}}
  addEventListener('pagehide',rememberCur);
