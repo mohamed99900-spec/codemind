@@ -2591,6 +2591,29 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
 })();
 
 
+;(function(){if(!window.history||!history.pushState)return;
+const E=id=>document.getElementById(id);
+const defs=[
+ ['imgv',()=>E('imgv')&&E('imgv').classList.contains('on'),()=>{const x=E('imgvx');if(x)x.click()}],
+ ['pal',()=>E('pal')&&E('pal').classList.contains('on'),()=>{const x=E('palbd');if(x)x.click()}],
+ ['mo',()=>E('mo')&&E('mo').classList.contains('open'),()=>{E('mo').click()}],
+ ['pv',()=>E('pv')&&E('pv').classList.contains('open'),()=>{const b=E('pvb');const x=E('pvx');if(b&&b.classList.contains('on'))b.click();else if(x)x.click()}],
+ ['side',()=>innerWidth<=820&&E('app')&&!E('app').classList.contains('collapsed'),()=>{const x=E('shade');if(x)x.click()}],
+ ['findp',()=>E('findp')&&E('findp').classList.contains('on'),()=>{if(typeof closeFind==='function')closeFind()}]];
+const openCount=()=>defs.filter(d=>d[1]()).length;
+let pushed=0,ignore=0,t=0;
+function sync(){t=0;const n=openCount();
+ if(n>pushed){for(let i=pushed;i<n;i++)history.pushState({cm:i+1},'');pushed=n}
+ else if(n<pushed){const k=pushed-n;pushed=n;ignore++;history.go(-k)}}
+function later(){if(!t)t=setTimeout(sync,30)}
+window.addEventListener('popstate',()=>{if(ignore>0){ignore--;return}
+ if(pushed<=0)return;pushed--;const d=defs.find(d=>d[1]());if(!d)return;d[2]();
+ setTimeout(()=>{if(openCount()>pushed){history.pushState({cm:pushed+1},'');pushed++}},40)});
+const mo=new MutationObserver(later);
+['imgv','pal','mo','pv','app','findp'].forEach(id=>{const e=E(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['class']})});
+window.cmBackState=()=>({pushed,open:openCount()});
+})();
+
 ;(function(){const vv=window.visualViewport;if(!vv)return;const root=document.documentElement;let full=Math.max(innerHeight,vv.height),last=-1;
 window.cmFitVV=function(h,f){const kb=f-h>120;const v=kb?Math.round(h):0;if(v===last)return kb;last=v;if(kb){root.style.setProperty('--vvh',v+'px');document.body.classList.add('kbd')}else{root.style.removeProperty('--vvh');document.body.classList.remove('kbd')}try{fitBottom();jmpSync()}catch(e){}return kb};
 function fit(){if(vv.height>full)full=vv.height;const kb=cmFitVV(vv.height,full);if(kb){window.scrollTo(0,0);const c=document.querySelector('#chat');if(c&&document.activeElement&&document.activeElement.id==='in')c.scrollTop=c.scrollHeight}}
