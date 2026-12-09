@@ -552,7 +552,7 @@ function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
  if(mo&&mo.classList.contains('open')){e.style.top='18px';e.style.bottom='auto';return}
  const j=$('#jmp'),up=0;
  e.style.top='auto';e.style.bottom=((d?d.offsetHeight:98)+14+up)+'px'}
-function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},2200)}
+function toast(t){const e=$('#toast');toastPos();e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},1900)}
 function toastAct(html,ms){const e=$('#toast');toastPos();e.innerHTML=html;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{e.classList.remove('on');e.innerHTML=''},ms||5000)}
 /* ---------- helpers ---------- */
 function h53(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
