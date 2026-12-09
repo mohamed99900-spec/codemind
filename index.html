@@ -325,6 +325,15 @@ button.pf:hover{background:rgba(76,194,241,.16);border-color:rgba(76,194,241,.4)
 .pcc{font-size:var(--fs-11);color:var(--mut)}
 .pcl code{flex:1 1 100%;font:var(--fs-11) var(--mono);color:var(--tx2);background:rgba(0,0,0,.3);border-radius:6px;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcl code mark{background:rgba(76,194,241,.3);color:var(--tx);border-radius:3px;padding:0 1px}
+.pct{font-size:var(--fs-11);color:var(--mut);margin-bottom:2px}
+.pch{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);cursor:pointer;font:inherit;color:inherit;text-align:right;transition:background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
+.pch:hover,.pch:focus-visible{background:rgba(76,194,241,.1);border-color:rgba(76,194,241,.38);outline:0}
+.pch .pcln{flex:none;font:var(--fs-11) var(--font);color:var(--blue);white-space:nowrap}
+.pch .pcln b{font-family:var(--mono);font-weight:600}
+.pch code{flex:1;min-width:0;display:block;font:var(--fs-11) var(--mono);color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left}
+.pch code mark{background:rgba(76,194,241,.3);color:var(--tx);border-radius:3px;padding:0 1px}
+.fhl{display:block;background:rgba(76,194,241,.13);box-shadow:inset 3px 0 0 rgba(76,194,241,.85);animation:fhlp 1.6s var(--ease)}
+@keyframes fhlp{0%{background:rgba(76,194,241,.32)}100%{background:rgba(76,194,241,.13)}}
 .psec{padding:10px 2px 7px;color:var(--mut);font-size:var(--fs-11);letter-spacing:.3px}
 .psec:first-child{padding-top:0}
 .pren{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:transparent;border:1px solid transparent;color:var(--mut);cursor:pointer;transition:color var(--t1) var(--ease),background var(--t1) var(--ease),border-color var(--t1) var(--ease)}
@@ -1248,12 +1257,13 @@ function renameFileModal(f,src){
  if(cl)cl.onclick=()=>showFile(f,false,src);
  if(inp)inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}else if(e.key==='Escape'){e.preventDefault();showFile(f,false,src)}};
 }
-function showFile(f,edit,src){
+function codeEsc(c,hl){const t=esc(c);if(!(hl>0))return t;const arr=t.split('\n');if(hl>arr.length)return t;arr[hl-1]='<span class="fhl">'+arr[hl-1]+'</span>';return arr.join('\n')}
+function showFile(f,edit,src,hl){
  const lines=(f.c.match(/\n/g)||[]).length+1;
  const edSrch=!edit?'':`<div class="fsr"><input id="feq" class="fsin" placeholder="دوّر في الملف…" aria-label="دوّر في الملف"><span id="fec" class="fsn2"></span><button id="fen" class="fsb" title="التالي">›</button></div><div class="fsr" id="ferRow" style="display:none"><input id="fer" class="fsin" placeholder="استبدل بـ…" aria-label="نص الاستبدال"><button id="fea" class="fsb2">استبدل الكل</button></div>`;
  const body=edit
   ?edSrch+`<textarea id="fedt" class="fedt" dir="ltr" spellcheck="false">${esc(f.c)}</textarea>`
-  :`<div class="fvw" id="fvw" dir="ltr">${lines<=4000?`<div class="fgut" id="fgut" aria-hidden="true">${Array.from({length:lines},(_,i)=>i+1).join('\n')}</div>`:''}<pre class="fcod2" dir="ltr"><code id="fcode">${esc(f.c)}</code></pre></div>`;
+  :`<div class="fvw" id="fvw" dir="ltr">${lines<=4000?`<div class="fgut" id="fgut" aria-hidden="true">${Array.from({length:lines},(_,i)=>i+1).join('\n')}</div>`:''}<pre class="fcod2" dir="ltr"><code id="fcode">${codeEsc(f.c,hl)}</code></pre></div>`;
  const btns=edit
   ?`<button class="g" id="fok">حفظ التعديل</button><button id="fcan">إلغاء</button>`
   :`<button class="g" id="fcp">نسخ الملف</button><button id="fed">تعديل الكود</button>`+(histFor(projScope(),f.n)?`<button id="frev">رجّع اللي قبله</button>`:'')+(histAll(projScope(),f.n).length?`<button id="fhist">سجل التعديلات (${histAll(projScope(),f.n).length})</button>`:'')+`<button id="fdl">تنزيل الملف</button><button id="fdel">امسح الملف</button><button id="fcls">إغلاق</button>`;
@@ -1262,6 +1272,7 @@ function showFile(f,edit,src){
  modal(`<div class="mh"><div class="mi">${IC.file}</div><div style="flex:1;min-width:0"><div class="fh"><h3>${esc(f.n)}</h3>${penB}</div><p class="fmeta">${fmtLen(f.c.length)} حرف · ${lines} سطر${edit?' · <span id="fdt">بتعدّل دلوقتي</span>':''}</p></div></div>`
  +`<div class="mb">`+srch+body
  +`<div class="mrow">`+btns+`</div></div>`);
+ if(hl>0)setTimeout(()=>{const t=document.querySelector('#fcode .fhl');if(t)t.scrollIntoView({block:'center'})},40);
  if(edit){
   const ok=$('#fok'),cn=$('#fcan'),ta=$('#fedt');
   const dkey=projScope()+'|'+f.n;
@@ -1487,20 +1498,35 @@ function copyProject(name,files){
 }
 const CODELC=new WeakMap();
 function codeHits(files,q){
- const out=[];
- for(const f of files){
+ const out=[];let total=0,filesHit=0,shown=0;
+ for(let fi=0;fi<files.length&&shown<8;fi++){
+  const f=files[fi];if(!f||typeof f.c!=='string')continue;
   let lc=CODELC.get(f);
-  if(!lc||lc.len!==f.c.length){lc={len:f.c.length,s:f.c.toLowerCase()};CODELC.set(f,lc)}
-  const i=lc.s.indexOf(q);if(i<0)continue;
-  let n=0,p=i;while(p>=0&&n<500){n++;p=lc.s.indexOf(q,p+q.length)}
-  const ls=f.c.lastIndexOf('\n',i)+1;let le=f.c.indexOf('\n',i);if(le<0)le=f.c.length;
-  const line=f.c.slice(ls,le),rel=i-ls;
-  let st=Math.max(0,rel-30);if(st>0){const sp=line.indexOf(' ',st);if(sp>=0&&sp<rel)st=sp+1}
-  const en=Math.min(line.length,st+110);
-  out.push({n:f.n,c:n,pre:(st>0?'…':'')+line.slice(st,rel),mid:line.slice(rel,rel+q.length),post:line.slice(rel+q.length,en)+(en<line.length?'…':'')});
-  if(out.length>=2)break
+  if(!lc||lc.len!==f.c.length){
+   const starts=[0];for(let i=0;i<f.c.length;i++)if(f.c.charCodeAt(i)===10)starts.push(i+1);
+   lc={len:f.c.length,s:f.c.toLowerCase(),starts};CODELC.set(f,lc)
+  }
+  const low=lc.s,starts=lc.starts;
+  let p=low.indexOf(q),n=0,li=0,lines=[];
+  while(p>=0&&n<500){
+   n++;
+   while(li+1<starts.length&&starts[li+1]<=p)li++;
+   const ln=li+1;
+   if(lines.indexOf(ln)<0&&lines.length<3)lines.push(ln);
+   p=low.indexOf(q,p+q.length)
+  }
+  if(!n)continue;
+  filesHit++;total+=n;
+  const hits=lines.map(ln=>{
+   const a2=starts[ln-1],b2=ln<starts.length?starts[ln]-1:f.c.length;
+   const line=f.c.slice(a2,b2),rel=low.slice(a2,b2).indexOf(q);
+   let st=Math.max(0,rel-30);if(st>0){const sp=line.indexOf(' ',st);if(sp>=0&&sp<rel)st=sp+1}
+   const en=Math.min(line.length,st+110);
+   return {ln,pre:(st>0?'…':'')+line.slice(st,rel),mid:line.slice(rel,rel+q.length),post:line.slice(rel+q.length,en)+(en<line.length?'…':'')}
+  });
+  out.push({n:f.n,c:n,fi,hits});shown+=hits.length
  }
- return out
+ return {files:out,total,filesHit}
 }
 function openProjects(){
  const byName=(a,b)=>String(a||'').localeCompare(String(b||''),'ar');
@@ -1534,11 +1560,13 @@ function openProjects(){
      if(!hit&&q.length>=2&&cd.dataset.fi){
       const parts=cd.dataset.fi.split(':'),rec=parts[0]==='imp'?imps[+parts[1]]:ps[+parts[1]];
       const fl=rec?(parts[0]==='imp'?rec.files:rec.f):null;
-      if(fl&&fl.length){hits=codeHits(fl,q);if(hits.length)hit=true}
+      if(fl&&fl.length){hits=codeHits(fl,q);if(hits.total)hit=true}
      }
-     if(hit&&hits&&hits.length){
+     if(hit&&hits&&hits.files&&hits.files.length){
       const dv=document.createElement('div');dv.className='pcode';
-      dv.innerHTML=hits.map(h=>'<div class="pcl"><span class="pcn">'+esc(h.n)+'</span><span class="pcc">'+arCount(h.c,'نتيجة واحدة','نتيجتين','نتائج','نتيجة')+'</span><code dir="ltr">'+esc(h.pre)+'<mark>'+esc(h.mid)+'</mark>'+esc(h.post)+'</code></div>').join('');
+      dv.innerHTML='<div class="pct">'+arCount(hits.total,'نتيجة واحدة','نتيجتين','نتائج','نتيجة')+' في '+arCount(hits.filesHit,'ملف واحد','ملفين','ملفات','ملف')+' · دوس على أي سطر</div>'
+       +hits.files.map(fh=>'<div class="pcl"><span class="pcn">'+esc(fh.n)+'</span><span class="pcc">'+arCount(fh.c,'نتيجة واحدة','نتيجتين','نتائج','نتيجة')+'</span></div>'
+        +fh.hits.map(h=>'<button class="pch" data-pch="'+esc(cd.dataset.fi)+'|'+fh.fi+'|'+h.ln+'"><span class="pcln">سطر <b>'+h.ln+'</b></span><code dir="ltr">'+esc(h.pre)+'<mark>'+esc(h.mid)+'</mark>'+esc(h.post)+'</code></button>').join('')).join('');
       const fEl=cd.querySelector('.pfiles');if(fEl)fEl.after(dv);else cd.appendChild(dv)
      }
      cd.style.display=hit?'':'none';if(hit)gv++});
@@ -1556,6 +1584,14 @@ function openProjects(){
   const o=projRec(b.dataset.pfl);if(!o.rec||!o.files||!o.files.length){toast('مفيش ملفات في المشروع ده');return}
   if(o.kind==='chat')projOpen(o.rec);else{state.lastFiles=o.files;syncPvo();closeModal()}
   sharedFilesModal(o.files,true)});
+ box.addEventListener('click',e=>{
+  const hb=e.target.closest('[data-pch]');if(!hb)return;
+  const q=String(hb.dataset.pch||'').split('|'),o=projRec(q[0]);
+  if(!o.rec||!o.files)return;
+  const f2=o.files[+q[1]];if(!f2){toast('مش لاقي الملف ده');return}
+  if(o.kind==='chat')projOpen(o.rec);else{state.lastFiles=o.files;syncPvo();closeModal()}
+  showFile(f2,false,{arr:true},+q[2])
+ });
  box.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{
   const q=String(b.dataset.fo||'').split('|'),o=projRec(q[0]);
   if(!o.rec||!o.files)return;
