@@ -149,6 +149,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .cb pre{margin:0;padding:15px;overflow:auto;font:13px/1.65 var(--mono);color:#D7DEEA;tab-size:2;max-height:560px}
 .k{color:#C792EA}.s{color:#C3E88D}.c{color:#637777;font-style:italic}.n{color:#F78C6C}.t{color:#7FDBCA}.f{color:#82AAFF}
 .acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;justify-content:flex-start}
+.mts{margin-inline-start:auto;align-self:center;color:var(--mut);font-size:var(--fs-11);font-variant-numeric:tabular-nums;opacity:.85;letter-spacing:.2px}
+.dsep{display:flex;justify-content:center;margin:18px 0 12px}
+.dsep span{padding:4px 13px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--mut);font-size:var(--fs-11);font-weight:600}
 .acts button{padding:5px 12px;border-radius:9px;background:var(--glass);border:1px solid var(--line);font-size:var(--fs-12);color:var(--mut);transition:color var(--t1) var(--ease),border-color var(--t1) var(--ease),background var(--t1) var(--ease)}
 .acts button:hover{color:var(--tx);border-color:rgba(76,194,241,.4);background:var(--glass2)}
 .think{color:var(--mut);display:flex;gap:9px;align-items:center;font-size:var(--fs-13)}
@@ -975,8 +978,17 @@ const SUGG=[[IC.app,'ابنِ تطبيق كامل','ابنِ لي تطبيق و�
 const TOOLS=[['اشرح كود','اشرحلي الكود التالي خطوة بخطوة ببساطة:\n\n'],['راجع كود','اعمل Code Review احترافي للكود التالي مع أخطاء وتحسينات:\n\n'],['اكتب اختبارات','اكتب Unit Tests كاملة للكود التالي:\n\n'],['Regex','اكتب Regex يطابق: '],['استعلام SQL','اكتب استعلام SQL لـ: '],['Dockerfile','اكتب Dockerfile و docker-compose لمشروع: '],['API كامل','ابنِ REST API كامل (مع ملفات المشروع) لـ: '],['لعبة','ابنِ لعبة ويب كاملة في ملف HTML واحد: '],['Flutter','ابنِ شاشة Flutter كاملة لـ: '],['Git','اشرحلي أوامر Git المناسبة للمشكلة دي: ']];
 function welcome(){return `<div id="welcome"><div class="logo">&lt;/&gt;</div><div class="eyebrow"><i></i>جاهز دلوقتي · مجاني · من غير أي مفتاح</div><h1>أهلاً، أنا CodeMind</h1><p>مساعد برمجة بمستوى كبير مهندسين. ابعت الفكرة أو الصورة، وأنا أكتب لك المشروع كامل، وتنزّله ملفات أو تفتحه معاينة حيّة في ثانية.</p><div class="cards">${SUGG.map((s,i)=>`<button class="card" data-s="${i}"><div class="ch"><em>${s[0]}</em><b>${s[1]}</b></div><span>${esc(s[3])}</span></button>`).join('')}</div></div>`}
 function attHtml(a){return `<div class="atts">${a.map(x=>`<div class="att" title="${esc(x.name)}">${x.thumb?`<img src="${x.thumb}"${x.prev?` data-full="${x.prev}"`:''} alt="">`:`<span class="fi">${IC.file}</span>`}<span class="an">${esc(midCut(x.name,24))}</span></div>`).join('')}</div>`}
+function hm(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function tsHtml(m){return m.ts?'<span class="mts" dir="ltr">'+hm(m.ts)+'</span>':''}
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
+function dayLabel(ts){const d=new Date(ts),n=new Date();const md=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+ const diff=Math.round((md(n)-md(d))/864e5);
+ if(diff===0)return 'اليوم';if(diff===1)return 'أمس';
+ const mo=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ return d.getDate()+' '+mo[d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'')}
+function sepHtml(ts){return '<div class="dsep"><span>'+esc(dayLabel(ts))+'</span></div>'}
 function msgHtml(m,i,last){
- if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div><div class="acts"><button data-a="editm">تعديل الطلب</button></div></div></div>`;
+ if(m.role==='user')return `<div class="msg me" data-i="${i}"><div class="av">أنت</div><div class="body">${m.atts&&m.atts.length?attHtml(m.atts):''}<div class="bub" dir="auto">${esc(m.content)}</div><div class="acts"><button data-a="editm">تعديل الطلب</button>${tsHtml(m)}</div></div></div>`;
  const fin=!m.streaming;let pj='';
  if(fin&&m.content){let f=filesOf(m);if(last){const cc=cur();if(cc&&cc.files&&cc.files.length)f=cc.files}if(f.length){const hasH=f.some(x=>/\.html?$/i.test(x.n)),oneH=f.filter(x=>/\.html?$/i.test(x.n)).length===1;pj=`<div class="proj" data-i="${i}"><div class="prow"><h4>مشروعك جاهز (${f.length===1?'ملف واحد':f.length===2?'ملفين':f.length<=10?f.length+' ملفات':f.length+' ملف'})</h4><button class="pren" data-a="renproj" title="تسمية المشروع" aria-label="تسمية المشروع">${IC.pen}</button></div><div class="fl">${f.map(x=>`<button class="fbn" data-a="openf" data-n="${esc(x.n)}" title="افتح الملف">${esc(x.n)}</button>`).join('')}</div><div class="pb"><button class="g" data-a="zip">تنزيل ZIP</button>${hasH?'<button data-a="prev">معاينة حيّة</button>':''}${oneH?'<button data-a="one">صفحة واحدة</button>':''}<button data-a="share">رابط للمشروع</button></div></div>`}}
  let inner='';
@@ -984,7 +996,7 @@ function msgHtml(m,i,last){
  if(m.streaming&&!m.content)inner=`<div class="think"><span class="dot"><i></i><i></i><i></i></span><span>${esc(m.status||'CodeMind يفكر…')}</span></div>`;
  if(m.err)inner+=`<div class="note ${m.errWait?'wait':''}">${esc(m.err)}${(!m.errWait&&m.retryable)?' <button class="g" data-a="retry" style="margin-inline-start:8px;padding:5px 12px;font-size:12px">جرّب تاني</button>':''}</div>`;
  const cut=fin&&last&&m.content&&(fenceOpen(m.content)||unfinishedPage(m));
- const acts=fin?`<div class="acts"><button data-a="cpm">نسخ الرد</button>${cut?'<button class="g" data-a="cont">كمّل الملف</button>':''}${last?'<button data-a="regen">↻ إعادة توليد</button>':''}</div>`:'';
+ const acts=fin?`<div class="acts"><button data-a="cpm">نسخ الرد</button>${cut?'<button class="g" data-a="cont">كمّل الملف</button>':''}${last?'<button data-a="regen">↻ إعادة توليد</button>':''}${tsHtml(m)}</div>`:'';
  return `<div class="msg ai" data-i="${i}" data-err="${esc(m.err||'')}"><div class="av">CM</div><div class="body"><div class="md">${inner}</div>${pj}${acts}</div></div>`}
 function fitBottom(){const d=document.getElementById('dock'),w=document.querySelector('.wrap');if(d&&w)w.style.paddingBottom=(d.offsetHeight+30)+'px'}
 /* ---------- زر «أحدث» ---------- */
@@ -1003,13 +1015,15 @@ $('#jmp').onclick=jmpGo;
 window.addEventListener('resize',()=>setTimeout(fitBottom,60));
 function render(stick){try{syncDraft()}catch(e){}const c=cur();const near=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<140;
  if(!c||!c.msgs.length){wrap.innerHTML=welcome();$('#ttl').textContent='محادثة جديدة';setTimeout(fitBottom,0)}
- else{wrap.innerHTML=c.msgs.map((m,i)=>msgHtml(m,i,i===c.msgs.length-1)).join('');$('#ttl').textContent=c.title}
+ else{let h='',pd=null;c.msgs.forEach((m,i)=>{if(m.ts){const dk=dayKey(m.ts);if(dk!==pd){h+=sepHtml(m.ts);pd=dk}}h+=msgHtml(m,i,i===c.msgs.length-1)});wrap.innerHTML=h;$('#ttl').textContent=c.title}
  if(!c||!c.msgs.length)chatEl.scrollTop=0;else if(stick||near)chatEl.scrollTop=chatEl.scrollHeight;
  renderHist();setBtn();jmpLater()}
 function renderAppend(){
  const c=cur();if(!c||c.msgs.length<2){render(true);return}
  const n=c.msgs.length,nodes=wrap.children;
  if(nodes.length!==n-2||!nodes[n-3]){render(true);return}
+ const pm=c.msgs[n-3],nm=c.msgs[n-2];
+ if(pm&&nm&&pm.ts&&nm.ts&&dayKey(pm.ts)!==dayKey(nm.ts)){render(true);return}
  const near=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<140;
  nodes[n-3].outerHTML=msgHtml(c.msgs[n-3],n-3,false);
  wrap.insertAdjacentHTML('beforeend',msgHtml(c.msgs[n-2],n-2,false)+msgHtml(c.msgs[n-1],n-1,true));
@@ -2388,13 +2402,14 @@ async function onSend(){if(state.busy){stopGen();return}
  let c=cur()||newChat();
  if(state.editAt!=null){if(state.editAt>=0){c.msgs=c.msgs.slice(0,state.editAt);if(!c.msgs.length)c.title='محادثة جديدة'}cancelEdit()}
  const atts=state.atts.filter(a=>!a.err);
- const um={role:'user',content:txt||'حلل المرفقات دي.',atts:atts.map(a=>({name:a.name,thumb:a.thumb,prev:a.prev})),api:(txt||'حلل المرفقات دي وقولي إيه المطلوب تعمله بيها.')+atts.map(a=>attToApi(a,txt||'')).join('')};
+ const um={role:'user',ts:Date.now(),content:txt||'حلل المرفقات دي.',atts:atts.map(a=>({name:a.name,thumb:a.thumb,prev:a.prev})),api:(txt||'حلل المرفقات دي وقولي إيه المطلوب تعمله بيها.')+atts.map(a=>attToApi(a,txt||'')).join('')};
  c.msgs.push(um);if(c.msgs.length===1)c.title=(txt||atts[0]&&atts[0].name||'محادثة').slice(0,42);c.ts=Date.now();
  state.chats=[c,...state.chats.filter(x=>x!==c)];
  inp.value='';autoGrow();try{draftSave(draftKey!=null?draftKey:draftId(),'')}catch(e){}state.atts=[];renderAtts();
- const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);save();renderAppend();stream(c,am)}
+ const am={role:'assistant',ts:Date.now(),content:'',streaming:true};c.msgs.push(am);save();renderAppend();stream(c,am)}
 async function contLast(){const c=cur();if(!c)return;const m=c.msgs[c.msgs.length-1];
  if(!m||m.role!=='assistant'||!m.content)return;
+ if(!m.ts)m.ts=Date.now();
  const ctrl=new AbortController();state.abort=ctrl;state.busy=true;m.streaming=true;m.err='';m.retryable=false;render(true);setBtn();
  try{const res=await runChain(c,m,true,ctrl,CONT);
   if(res.abort)throw new DOMException('a','AbortError');
@@ -2403,7 +2418,7 @@ async function contLast(){const c=cur();if(!c)return;const m=c.msgs[c.msgs.lengt
  m.streaming=false;state.busy=false;state.abort=null;save();render();
  try{autoOpenProject(c,m)}catch(e){}}
 function regen(){if(state.busy)return;const c=cur();if(!c)return;
- const l=c.msgs[c.msgs.length-1];if(l&&l.role==='assistant')c.msgs.pop();const am={role:'assistant',content:'',streaming:true};c.msgs.push(am);render(true);stream(c,am)}
+ const l=c.msgs[c.msgs.length-1];if(l&&l.role==='assistant')c.msgs.pop();const am={role:'assistant',ts:Date.now(),content:'',streaming:true};c.msgs.push(am);render(true);stream(c,am)}
 /* ---------- icons ---------- */
 const put=(id,svg)=>{const e=document.getElementById(id);if(e)e.innerHTML=svg};
 put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfile',IC.clip);put('ic-bdeep',IC.chip);put('ic-setb',IC.gear);put('ic-prjb',IC.folder);
