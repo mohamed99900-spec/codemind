@@ -10,11 +10,11 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
  if(isPage){
   const fallback=()=>new Response('<h1 dir="rtl" style="font-family:system-ui;padding:24px">التطبيق مش متصل بالنت — افتحه تاني لما النت يرجع.</h1>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
   e.respondWith(caches.open(C).then(c=>c.match('./index.html').then(cached=>{
+   const old=cached?cached.clone():null;
    const net=fetch(r.url,{cache:'no-cache'}).then(res=>{
     if(!res||!res.ok)return null;
-    const tag=x=>x?(x.headers.get('etag')||x.headers.get('last-modified')||x.headers.get('content-length')||''):'';
-    const changed=cached&&tag(cached)!==tag(res);
-    return c.put('./index.html',res.clone()).then(()=>{if(changed)return new Promise(ok=>setTimeout(ok,2500)).then(()=>self.clients.matchAll()).then(cs=>cs.forEach(k=>k.postMessage({cm:'update'}))).then(()=>res);return res}).catch(()=>res)
+    const cmp=old?Promise.all([old.text(),res.clone().text()]).then(p=>p[0]!==p[1]).catch(()=>false):Promise.resolve(false);
+    return cmp.then(changed=>c.put('./index.html',res.clone()).then(()=>{if(changed)return new Promise(ok=>setTimeout(ok,2500)).then(()=>self.clients.matchAll()).then(cs=>cs.forEach(k=>k.postMessage({cm:'update'}))).then(()=>res);return res}).catch(()=>res))
    }).catch(()=>null);
    if(cached){e.waitUntil(net);return cached}
    return net.then(res=>res||fallback())})));
