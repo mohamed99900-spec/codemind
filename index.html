@@ -546,6 +546,7 @@ const PUBLIC_BASE=''; // يتحدد لو التطبيق مش على رابط htt
 const SALT='cm-2026-mf-v1';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const nrm=s=>String(s==null?'':s).toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/گ/g,'ك');
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function toastPos(){const e=$('#toast'),d=$('#dock'),mo=$('#mo');if(!e)return;
  if(mo&&mo.classList.contains('open')){e.style.top='18px';e.style.bottom='auto';return}
@@ -786,8 +787,8 @@ function sharedFilesModal(files,editable){
   const list=box.querySelector('.sflist'),cnt=$('#sfsn');
   const none=document.createElement('div');none.className='sfnone';none.textContent='مفيش ملف بالاسم ده';none.style.display='none';list.appendChild(none);
   let vis=[];
-  const paint=()=>{const q=si.value.trim().toLowerCase();vis=[];
-   box.querySelectorAll('.sfrow').forEach(r=>{const f=files[+r.dataset.i],hit=!q||String(f.n).toLowerCase().indexOf(q)>=0;
+  const paint=()=>{const q=nrm(si.value.trim());vis=[];
+   box.querySelectorAll('.sfrow').forEach(r=>{const f=files[+r.dataset.i],hit=!q||nrm(String(f.n)).indexOf(q)>=0;
     r.style.display=hit?'':'none';r.classList.remove('on');if(hit)vis.push(r)});
    none.style.display=vis.length?'none':'';
    cnt.textContent=q?(vis.length?(vis.length+' من '+files.length):'مفيش'):'';
@@ -1048,7 +1049,7 @@ function chatMatch(c,q){
  const title=String(c.title||''),msgs=c.msgs||[];
  let count=0,first=-1,snip='';
  for(let i=0;i<msgs.length;i++){
-  const t=String(msgs[i].content||''),low=t.toLowerCase();
+  const t=String(msgs[i].content||''),low=nrm(t);
   let idx=low.indexOf(q);
   if(idx<0)continue;
   while(idx>=0){
@@ -1057,14 +1058,14 @@ function chatMatch(c,q){
    idx=low.indexOf(q,idx+q.length);
   }
  }
- if(!count&&title.toLowerCase().indexOf(q)<0)return null;
- return {count,first,snip,inTitle:title.toLowerCase().indexOf(q)>=0};
+ if(!count&&nrm(title).indexOf(q)<0)return null;
+ return {count,first,snip,inTitle:nrm(title).indexOf(q)>=0};
 }
-function hlSnip(s,q){const low=s.toLowerCase();let out='',i=0;
- while(true){const j=low.indexOf(q,i);if(j<0){out+=esc(s.slice(i));break}
-  out+=esc(s.slice(i,j))+'<mark>'+esc(s.slice(j,j+q.length))+'</mark>';i=j+q.length}
+function hlSnip(s,q){const qq=nrm(q),low=nrm(s);let out='',i=0;
+ while(true){const j=low.indexOf(qq,i);if(j<0){out+=esc(s.slice(i));break}
+  out+=esc(s.slice(i,j))+'<mark>'+esc(s.slice(j,j+qq.length))+'</mark>';i=j+qq.length}
  return out}
-function renderHist(){const q=(state.q||'').trim().toLowerCase();
+function renderHist(){const q=nrm((state.q||'').trim());
  const rows=state.chats.map(c=>{const m=q?chatMatch(c,q):null;return (q&&!m)?null:{c,m}}).filter(Boolean);
  $('#hist').innerHTML=rows.map(({c,m})=>`<div class="hi ${c.id===state.cur?'on':''}" data-id="${c.id}"${m&&m.count?` data-jump="${m.first}"`:''}><span>💬 ${esc(c.title)}</span>${m&&m.count?`<em class="hn">${m.count}</em>`:''}<i data-md="${c.id}" title="نزّل المحادثة كملف">⤓</i><i data-ren="${c.id}" title="تسمية المحادثة">✎</i><i data-del="${c.id}" title="حذف">✕</i>${m?`<p class="hs">${m.count?hlSnip(m.snip,q):'في عنوان المحادثة'}</p>`:''}</div>`).join('')||('<div class="sec">'+(q?'مفيش نتايج للبحث':'لسه مفيش محادثات')+'</div>')}
 
@@ -1097,11 +1098,11 @@ function startRename(id){
 }
 function closeFind(){const p=$('#findp');if(p)p.classList.remove('on')}
 function renderFind(){
- const box=$('#findr'),cnt=$('#findc'),q=($('#findq').value||'').trim().toLowerCase(),c=cur();
+ const box=$('#findr'),cnt=$('#findc'),q=nrm(($('#findq').value||'').trim()),c=cur();
  if(!c||!c.msgs.length){box.innerHTML='<div class="fnone">مفيش محادثة مفتوحة</div>';cnt.textContent='';return}
  if(!q){box.innerHTML='<div class="fnone">اكتب كلمة وهتلاقي كل الرسايل اللي فيها</div>';cnt.textContent='';return}
  const out=[];
- c.msgs.forEach((m,i)=>{const t=String(m.content||'');const k=t.toLowerCase().indexOf(q);if(k<0)return;
+ c.msgs.forEach((m,i)=>{const t=String(m.content||'');const k=nrm(t).indexOf(q);if(k<0)return;
   const s=Math.max(0,k-40),e=Math.min(t.length,k+q.length+70);
   const before=t.slice(s,k),hit=t.slice(k,k+q.length),after=t.slice(k+q.length,e);
   out.push('<button class="fres" data-i="'+i+'"><b>'+(m.role==='user'?'أنت':'CodeMind')+'</b><span>'+(s>0?'…':'')+esc(before.replace(/\n/g,' '))+'<mark>'+esc(hit)+'</mark>'+esc(after.replace(/\n/g,' '))+(e<t.length?'…':'')+'</span></button>')});
@@ -1153,7 +1154,7 @@ function palContent(q){
   if(cn>=4)break;
   const msgs=c.msgs||[];
   for(let i=msgs.length-1;i>=0&&cn<4;i--){
-   const t=String(msgs[i].content||''),low=t.toLowerCase(),k=low.indexOf(q);
+   const t=String(msgs[i].content||''),low=nrm(t),k=low.indexOf(q);
    if(k<0)continue;
    const a2=Math.max(0,k-40),b2=Math.min(t.length,k+q.length+80);
    const snip=(a2>0?'…':'')+t.slice(a2,b2).replace(/\s+/g,' ')+(b2<t.length?'…':'');
@@ -1180,11 +1181,11 @@ function palContent(q){
  return out
 }
 function palPaint(){
- const q=($('#pali').value||'').trim().toLowerCase();
- const all=PAL.items.map((it,ix)=>({it,ix,hay:((it.label||'')+' '+(it.sub||'')+' '+(it.tag||'')).toLowerCase()}));
+ const q=nrm(($('#pali').value||'').trim());
+ const all=PAL.items.map((it,ix)=>({it,ix,hay:nrm((it.label||'')+' '+(it.sub||'')+' '+(it.tag||''))}));
  let f=q?all.filter(x=>x.hay.indexOf(q)>=0):all;
  if(q)f=f.sort((a,b)=>{
-  const ap=(a.it.label||'').toLowerCase().indexOf(q),bp=(b.it.label||'').toLowerCase().indexOf(q);
+  const ap=nrm(a.it.label||'').indexOf(q),bp=nrm(b.it.label||'').indexOf(q);
   const ar=ap===0?0:ap>0?1:2,br=bp===0?0:bp>0?1:2;
   return ar-br||a.ix-b.ix});
  let shown=f.slice(0,40).map(x=>x.it);
@@ -1639,9 +1640,9 @@ function wireFileSearch(f){
  const sq=$('#fsq'),code=$('#fcode'),cnt=$('#fsc');if(!sq||!code||!cnt)return;
  let idx=0,tm=null;
  const paint=()=>{
-  const q=sq.value.trim().toLowerCase(),txt=String(f.c||'');
+  const q=nrm(sq.value.trim()),txt=String(f.c||'');
   if(!q){code.innerHTML=esc(txt);cnt.textContent='';idx=0;return}
-  const low=txt.toLowerCase();let out='',pos=0,total=0;
+  const low=nrm(txt);let out='',pos=0,total=0;
   while(total<500){const i=low.indexOf(q,pos);if(i<0)break;
    out+=esc(txt.slice(pos,i))+'<mark class="fh">'+esc(txt.slice(i,i+q.length))+'</mark>';
    pos=i+q.length;total++}
@@ -1765,7 +1766,7 @@ function codeHits(files,q){
   let lc=CODELC.get(f);
   if(!lc||lc.len!==f.c.length){
    const starts=[0];for(let i=0;i<f.c.length;i++)if(f.c.charCodeAt(i)===10)starts.push(i+1);
-   lc={len:f.c.length,s:f.c.toLowerCase(),starts};CODELC.set(f,lc)
+   lc={len:f.c.length,s:nrm(f.c),starts};CODELC.set(f,lc)
   }
   const low=lc.s,starts=lc.starts;
   let p=low.indexOf(q),n=0,li=0,lines=[];
@@ -1812,12 +1813,12 @@ function openProjects(){
  if(pf){
   const em0=$('#pempty');const emTxt=em0?em0.textContent:'';
   const paint=()=>{
-   const q=pf.value.trim().toLowerCase();let vis=0;
+   const q=nrm(pf.value.trim());let vis=0;
    box.querySelectorAll('.pgrp').forEach(g=>{
     let gv=0;
     g.querySelectorAll('.pcard').forEach(cd=>{
      const old=cd.querySelector('.pcode');if(old)old.remove();
-     let hit=!q||(cd.dataset.k||'').indexOf(q)>=0,hits=null;
+     let hit=!q||nrm(cd.dataset.k||'').indexOf(q)>=0,hits=null;
      if(!hit&&q.length>=2&&cd.dataset.fi){
       const parts=cd.dataset.fi.split(':'),rec=parts[0]==='imp'?imps[+parts[1]]:ps[+parts[1]];
       const fl=rec?(parts[0]==='imp'?rec.files:rec.f):null;
