@@ -500,6 +500,7 @@ body.shared #pvs{background:#0b0a0d}
 <input type="file" id="fimg" accept="image/*" multiple hidden>
 <input type="file" id="ffile" multiple hidden accept=".zip,.py,.js,.ts,.jsx,.tsx,.html,.css,.scss,.dart,.cpp,.c,.h,.java,.kt,.php,.sql,.json,.xml,.yaml,.yml,.md,.txt,.sh,.go,.rs,.rb,.cs,.swift,.ini,.env,.toml,.csv,.pdf,.vue,.svelte,.gradle,.bat,.lua,.r">
 <input type="file" id="rfile" accept=".json,application/json" hidden>
+<input type="file" id="pfup" multiple hidden accept=".html,.htm,.css,.js,.json,.md,.txt,.svg,.csv,.xml,.yml,.yaml,.ts,.tsx,.jsx,.py,.sh,.ini,.toml">
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
 <div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvr" title="شغّل المشروع من الأول"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01"/><path d="M20.5 4.2v5.3h-5.3"/></svg></button><button class="ib" id="pvls" title="ملفات المشروع"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/></svg></button><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="pal" aria-hidden="true"><div class="palbd" id="palbd"></div><div class="palbox" role="dialog" aria-label="ابحث عن أي حاجة"><div class="palh"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="pali" type="text" placeholder="اكتب أمر أو محادثة أو مشروع أو ملف…" autocomplete="off" aria-label="بحث سريع"><kbd class="palk">Esc</kbd></div><div class="palr" id="palr"></div><div class="palf"><span>↑↓ تنقّل</span><span>Enter افتح</span><span>Esc إغلاق</span></div></div></div>
@@ -746,10 +747,11 @@ function sharedFilesModal(files,editable){
  const rows=files.map((f,i)=>{const lines=(f.c.match(/\n/g)||[]).length+1;
   return '<button class="sfrow" data-i="'+i+'"><span class="sfn">'+esc(f.n)+'</span><span class="sfm">'+lines+' سطر · '+fmtLen(f.c.length)+'</span><span class="sfa">›</span></button>'}).join('');
  modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملفات المشروع</h3><p class="fmeta">'+fw(files.length)+' — دوس على أي ملف تشوف الكود بتاعه</p></div></div>'
-  +'<div class="mb"><div class="sflist">'+rows+'</div>'+(editable?'<div class="mrow" style="margin-top:8px"><button class="g" id="sfsnap">احفظ نسخة من المشروع</button><button id="sfsnaps">نسخ المشروع'+(snapsOf(projScope()).length?' ('+snapsOf(projScope()).length+')':'')+'</button></div>':'')+'<div class="mrow">'+(editable?'<button class="g" id="sfnew">ملف جديد</button>':'<button class="g" id="sfzip">تنزيل ZIP</button>')+(editable?'<button id="sfzip">تنزيل ZIP</button>':'')+'<button id="sfcls">إغلاق</button></div></div>');
+  +'<div class="mb"><div class="sflist">'+rows+'</div>'+(editable?'<div class="mrow" style="margin-top:8px"><button class="g" id="sfsnap">احفظ نسخة من المشروع</button><button id="sfsnaps">نسخ المشروع'+(snapsOf(projScope()).length?' ('+snapsOf(projScope()).length+')':'')+'</button></div>':'')+'<div class="mrow">'+(editable?'<button class="g" id="sfnew">ملف جديد</button><button id="sfup">رفع ملف من جهازك</button>':'<button class="g" id="sfzip">تنزيل ZIP</button>')+(editable?'<button id="sfzip">تنزيل ZIP</button>':'')+'<button id="sfcls">إغلاق</button></div></div>');
  const box=$('#mc');
  box.querySelectorAll('.sfrow').forEach(b=>{b.onclick=()=>{const f=files[+b.dataset.i];if(f)showFile(f,false,{arr:true})}});
  const nw=$('#sfnew');if(nw)nw.onclick=()=>newFileModal(files);
+ const upb=$('#sfup');if(upb)upb.onclick=()=>{const pi=$('#pfup');if(pi){pi.value='';pi.click()}};
  const z=$('#sfzip');if(z)z.onclick=()=>dl(zip(files),(shareName(files).replace(/[^\w\u0600-\u06FF-]+/g,'_').slice(0,30)||'project')+'.zip');
  const c=$('#sfcls');if(c)c.onclick=closeModal;
  const sp=$('#sfsnap');if(sp)sp.onclick=()=>{const s=takeSnap();if(s){toast('اتحفظت نسخة من المشروع');sharedFilesModal(files,editable)}};
@@ -826,6 +828,16 @@ function addFileToProject(name){
   c.files.push({n:name,c:''});state.lastFiles=c.files;save()
  } else {toast('مفيش مشروع مفتوح');return false}
  syncPvo();render(true);return true
+}
+function fillNewFile(name,txt){
+ const c=cur(),arr=state.lastFiles||[];
+ const imp=IMPORTS.find(r=>r.files===arr)||null;
+ const list=imp?imp.files:((c&&c.files&&c.files.length)?c.files:arr);
+ const f=list&&list.find(x=>x.n===name);
+ if(!f)return false;
+ f.c=txt;
+ if(imp)saveImports();else save();
+ return true
 }
 function newFileModal(files){
  modal('<div class="mh"><div class="mi">'+IC.file+'</div><div><h3>ملف جديد</h3><p class="fmeta">اسم الملف بالإنجليزي، واكتب الامتداد (.html أو .css أو .js)</p></div></div>'
@@ -1136,6 +1148,27 @@ if(imgvEl){imgvEl.addEventListener('click',closeImg)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#imgv').classList.contains('on')){e.preventDefault();closeImg()}});
 try{chatEl.addEventListener('click',e=>{const im=e.target.closest('.att img');if(!im||!im.dataset.full)return;
  openImg(im.dataset.full,(im.closest('.att')||{}).title||'');e.stopPropagation()})}catch(e){}
+const pfupEl=$('#pfup');
+if(pfupEl)pfupEl.addEventListener('change',async e=>{
+ const fs=[...(e.target.files||[])];if(!fs.length)return;
+ const target=(lastSF&&lastSF.files&&lastSF.files.length)?lastSF.files:(state.lastFiles||[]);
+ let added=0,skipped=0,big=0,dup=0;
+ for(const f of fs){
+  const nm=String(f.name||'').replace(/^\.?\//,'').slice(0,60);
+  if(!nm||/[/:*?"<>|]/.test(nm)){skipped++;continue}
+  if(target.some(x=>x.n===nm)){dup++;continue}
+  if(f.size>500000){big++;continue}
+  let txt='';
+  try{txt=await f.text()}catch(err){skipped++;continue}
+  if(/\u0000/.test(txt.slice(0,2000))){skipped++;continue}
+  if(!addFileToProject(nm)){skipped++;continue}
+  fillNewFile(nm,txt);added++
+ }
+ if(added){
+  toast('اتضاف '+arCount(added,'ملف واحد','ملفين','ملفات','ملف')+' للمشروع'+(skipped+big+dup?' · اتجاهل '+arCount(skipped+big+dup,'واحد','اتنين','كذا ملف','كذا ملف'):''));
+  sharedFilesModal(state.lastFiles||target,true)
+ } else toast(big?'الملف كبير أوي — الحد 500 كيلو':(dup?'في ملف بنفس الاسم في المشروع بالفعل':(skipped?'الملف مش نصي أو اسمه مش مسموح':'مفيش ملفات')));
+});
 /* ---------- events ---------- */
 const palI=$('#pali');
 if(palI){
