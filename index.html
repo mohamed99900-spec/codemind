@@ -2412,7 +2412,7 @@ function restoreAll(file){
 }
 $('#rfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)restoreAll(f)};
 const LS_LIMIT=5*1024*1024;
-const LS_LABELS={'cm_chats':'المحادثات','cm_snaps':'نسخ المشاريع','cm_hist':'سجل تعديلات الملفات','cm_trash':'المحذوفات','cm_imports':'المشاريع المستوردة','cm_edraft':'مسودات تعديل الملفات','cm_deep':'الإعدادات','cm_wrap':'الإعدادات','cm_pvw':'الإعدادات','cm_sort':'الإعدادات','cm_groq':'مفتاحك'};
+const LS_LABELS={'cm_chats':'المحادثات','cm_snaps':'نسخ المشاريع','cm_hist':'سجل تعديلات الملفات','cm_trash':'المحذوفات','cm_imports':'المشاريع المستوردة','cm_edraft':'مسودات تعديل الملفات','cm_deep':'الإعدادات','cm_wrap':'الإعدادات','cm_pvw':'الإعدادات','cm_sort':'الإعدادات','cm_cur':'الإعدادات','cm_groq':'مفتاحك'};
 function lsParts(){
  const agg={};let other=0,otherN=0;
  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const b=((localStorage.getItem(k)||'').length+k.length)*2;const l=LS_LABELS[k];if(l)agg[l]=(agg[l]||0)+b;else{other+=b;otherN++}}}catch(e){}
@@ -2570,13 +2570,18 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  PSORT=String(LS.get('cm_sort','new')||'new');if(['new','old','name'].indexOf(PSORT)<0)PSORT='new';
  HIST=(LS.get('cm_hist',[])||[]).filter(x=>x&&x.s&&x.n&&typeof x.c==='string');
  state.chats.forEach(c=>{(c.msgs||[]).forEach(m=>{if(m.streaming){m.streaming=false}})});
- state.cur=state.chats[0]?state.chats[0].id:null;
- if(state.cur&&!state.chats[0].msgs.length)state.cur=null;
+ const savedCur=LS.get('cm_cur','');
+ const pick=(savedCur&&state.chats.some(c=>c.id===savedCur))?savedCur:null;
+ state.cur=pick||(state.chats[0]?state.chats[0].id:null);
+ if(!pick&&state.cur&&!state.chats[0].msgs.length)state.cur=null;
  state.lastFiles=state.cur?projFilesOf(cur()):[];
  syncPvo();
  render(true);
  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}catch(e){}}
  window.__cmState=()=>state;
+ function rememberCur(){try{LS.set('cm_cur',state.cur||'')}catch(e){}}
+ addEventListener('pagehide',rememberCur);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberCur()});
 })();
 })();
 
