@@ -272,6 +272,29 @@ mark.fh.cur{background:#fbbf24;color:#1a1200}
 .ic{display:inline-flex;align-items:center;justify-content:center}.ic svg{width:18px;height:18px;display:block}
 .sbtn>svg{width:18px;height:18px;flex:none}.sbtn .ic{flex:none}.mrow svg{width:16px;height:16px}.proj h4 svg{width:16px;height:16px}
 /* ---------- modal / upgrade sheet ---------- */
+.skb{margin-inline-start:auto;font:600 10.5px var(--mono);color:var(--mut);border:1px solid var(--line2);border-radius:6px;padding:2px 6px;flex:none}
+#pal{position:fixed;inset:0;z-index:120;display:none;padding:11vh 14px 14px;place-items:start center}
+#pal.on{display:grid}
+#pal .palbd{position:absolute;inset:0;background:rgba(6,5,9,.62);backdrop-filter:blur(7px);animation:fade 150ms var(--ease)}
+#pal .palbox{position:relative;width:min(560px,100%);border-radius:20px;background:linear-gradient(170deg,#1B1724,#100E15 60%);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 30px 80px rgba(0,0,0,.7);overflow:hidden;animation:pop 180ms var(--ease)}
+.palh{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.palh>svg{width:17px;height:17px;color:var(--mut);flex:none}
+#pali{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:600 var(--fs-15) var(--font)}
+#pali::placeholder{color:#6E6879;font-weight:500}
+.palk{font:600 10.5px var(--mono);color:var(--mut);border:1px solid var(--line2);border-radius:6px;padding:2px 6px;flex:none}
+.palr{max-height:min(54vh,420px);overflow:auto;padding:6px;overscroll-behavior:contain}
+.pali{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:11px;text-align:start;color:var(--tx2);cursor:pointer;transition:background var(--t1) var(--ease)}
+.pali .plt{flex:1;min-width:0}
+.pali .plt b{display:block;font:600 var(--fs-13) var(--font);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pali .plt small{display:block;font-size:var(--fs-11);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pali .plg{flex:none;font-size:var(--fs-11);color:var(--mut);background:rgba(255,255,255,.05);border-radius:20px;padding:2px 8px}
+.pali.on{background:var(--glass2);box-shadow:inset 0 0 0 1px rgba(139,92,246,.35)}
+.pali.on .plt b{color:#fff}
+.pali.on .plg{color:var(--blue);background:rgba(76,194,241,.13)}
+.palf{display:flex;gap:14px;padding:9px 16px;border-top:1px solid var(--line2);font-size:var(--fs-11);color:var(--mut)}
+.pfn{padding:18px 12px;text-align:center;color:var(--mut);font-size:var(--fs-13)}
+@media(max-width:520px){#pal{padding:6vh 10px 10px}.palr{max-height:62vh}.palf span:first-child{display:none}}
+@media(hover:none){.skb{display:none}}
 .mo{position:fixed;inset:0;background:rgba(6,5,9,.7);backdrop-filter:blur(8px);display:none;place-items:center;z-index:100;padding:16px}.mo.open{display:grid;animation:fade 180ms var(--ease)}@keyframes fade{from{opacity:0}}
 .mc{width:min(580px,100%);max-height:92vh;overflow:auto;border-radius:26px;background:linear-gradient(170deg,#1B1724,#100E15 60%);border:1px solid rgba(255,255,255,.11);padding:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 40px 100px rgba(0,0,0,.7);animation:pop 220ms var(--ease)}@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.985)}}
 .mc .mh{padding:22px 22px 16px;border-bottom:1px solid var(--line2);display:flex;gap:13px;align-items:flex-start}
@@ -437,6 +460,7 @@ body.shared #pvs{background:#0b0a0d}
  <div id="tools"></div>
  <button class="sbtn" id="prjb"><span class="ic" id="ic-prjb"></span><span>مشاريعي</span></button>
  <button class="sbtn" id="setb"><span class="ic" id="ic-setb"></span><span>الإعدادات</span></button>
+ <button class="sbtn" id="palk"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>ابحث عن أي حاجة</span><kbd class="skb">Ctrl K</kbd></button>
  <div class="sec">المحادثات السابقة</div>
  <div id="hs"><input id="hq" type="search" placeholder="ابحث في المحادثات…" autocomplete="off"></div>
  <div id="hist"></div>
@@ -464,6 +488,7 @@ body.shared #pvs{background:#0b0a0d}
 <input type="file" id="rfile" accept=".json,application/json" hidden>
 <div class="mo" id="mo"><div class="mc" id="mc"></div></div>
 <div id="pv"><div id="pvh"><button id="pvb" title="رجوع للصفحة اللي قبلها">‹ رجوع</button><b id="pvt">معاينة</b><input id="pve" placeholder="عدّل على المشروع…"><button class="ib" id="pvi" title="نفّذ التعديل">عدّل</button><div id="pvw"><button data-w="auto" class="on" title="ملء العرض">كامل</button><button data-w="768" title="عرض تابلت">تابلت</button><button data-w="390" title="عرض جوال">جوال</button></div><button class="ib" id="pvr" title="شغّل المشروع من الأول"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.49-6.01"/><path d="M20.5 4.2v5.3h-5.3"/></svg></button><button class="ib" id="pvls" title="ملفات المشروع"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/></svg></button><button class="ib" id="pvn" title="تبويب جديد">↗</button><button class="ib" id="pvx">✕</button></div><div id="pverr"><span id="pverrm"></span><button id="pverrb">إصلاح تلقائي</button></div><div id="pvs"><iframe id="pvf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
+<div id="pal" aria-hidden="true"><div class="palbd" id="palbd"></div><div class="palbox" role="dialog" aria-label="ابحث عن أي حاجة"><div class="palh"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="pali" type="text" placeholder="اكتب أمر أو محادثة أو مشروع أو ملف…" autocomplete="off" aria-label="بحث سريع"><kbd class="palk">Esc</kbd></div><div class="palr" id="palr"></div><div class="palf"><span>↑↓ تنقّل</span><span>Enter افتح</span><span>Esc إغلاق</span></div></div></div>
 <div id="toast"></div>
 <script>
 (()=>{
@@ -998,7 +1023,81 @@ $('#findr').addEventListener('click',e=>{const b=e.target.closest('.fres');if(!b
 document.addEventListener('click',e=>{const p=$('#findp');if(!p||!p.classList.contains('on'))return;
  if(e.target.closest('#findp')||e.target.closest('#findb'))return;closeFind()});
 function setBtn(){const b=$('#send');b.classList.toggle('stop',state.busy);b.textContent=state.busy?'■':'➤';b.title=state.busy?'إيقاف التوليد':'إرسال'}
+/* ---------- command palette ---------- */
+let PAL={items:[],shown:[],sel:0};
+function paletteItems(){
+ const out=[];
+ const add=(tag,label,sub,a2,b)=>{const run=typeof a2==='function'?a2:b;if(typeof run==='function')out.push({tag,label,sub,run})};
+ add('أمر','محادثة جديدة','افتح محادثة فاضية وابدأ','',()=>{newChat();const hq0=$('#hq');if(hq0)hq0.value='';state.q='';render(true);const i=$('#in');if(i)i.focus()});
+ add('أمر','مشاريعي','كل المشاريع المحفوظة على جهازك','',()=>openProjects());
+ add('أمر','الإعدادات','الصوت، العمق، النسخ الاحتياطي، المساحة','',()=>openSettings());
+ add('أمر','أدوات سريعة','قوالب جاهزة تبدأ بيها','',()=>{const b=$('#toolb');if(b)b.click()});
+ add('أمر','المحذوفات','رجّع محادثة أو مشروع مسحته','',()=>openTrash());
+ const c0=cur();
+ if(c0&&c0.msgs&&c0.msgs.length)add('أمر','نزّل المحادثة كملف','Markdown فيه كل الرسايل','',()=>{const c=cur();if(c)dlChat(c)});
+ if(c0&&c0.msgs&&c0.msgs.length)add('أمر','ابحث جوه المحادثة','لف على كل رسايل المحادثة','',()=>{const b=$('#findb');if(b)b.click()});
+ if(state.lastFiles&&state.lastFiles.length)add('أمر','معاينة المشروع','افتح المعاينة الحيّة','',()=>openPreview(state.lastFiles,c0?c0.title:'معاينة المشروع'));
+ state.chats.forEach(c=>add('محادثة',c.title||'محادثة',arCount((c.msgs||[]).length,'رسالة واحدة','رسالتين','رسائل','رسالة')+' · '+ago(c.ts),()=>{
+  state.cur=c.id;state.lastFiles=projFilesOf(c);syncPvo();closeFind();const hq1=$('#hq');if(hq1)hq1.value='';state.q='';render(true);if(innerWidth<=820)$('#app').classList.add('collapsed')}));
+ projList().forEach(pr=>{const f=pr.f||[];
+  add('مشروع',pr.c.title||'مشروع',arCount(f.length,'ملف واحد','ملفين','ملفات','ملف')+' · '+ago(pr.c.ts),()=>projOpen(pr))});
+ IMPORTS.forEach(r=>{const f=r.files||[];
+  add('مشروع',r.name,arCount(f.length,'ملف واحد','ملفين','ملفات','ملف')+' · مستورد',()=>{state.lastFiles=f;syncPvo();openPreview(f,r.name)})});
+ projList().forEach(pr=>(pr.f||[]).forEach(f=>add('ملف',f.n,(pr.c.title||'مشروع')+' · '+arCount(((f.c||'').match(/\n/g)||[]).length+1,'سطر واحد','سطرين','سطور','سطر'),()=>{projOpen(pr);showFile(f,false,{arr:true})})));
+ IMPORTS.forEach(r=>(r.files||[]).forEach(f=>add('ملف',f.n,r.name+' · مستورد',()=>{state.lastFiles=r.files;syncPvo();showFile(f,false,{arr:true})})));
+ return out;
+}
+function palPaint(){
+ const q=($('#pali').value||'').trim().toLowerCase();
+ const all=PAL.items.map((it,ix)=>({it,ix,hay:((it.label||'')+' '+(it.sub||'')+' '+(it.tag||'')).toLowerCase()}));
+ let f=q?all.filter(x=>x.hay.indexOf(q)>=0):all;
+ if(q)f=f.sort((a,b)=>{
+  const ap=(a.it.label||'').toLowerCase().indexOf(q),bp=(b.it.label||'').toLowerCase().indexOf(q);
+  const ar=ap===0?0:ap>0?1:2,br=bp===0?0:bp>0?1:2;
+  return ar-br||a.ix-b.ix});
+ PAL.shown=f.slice(0,60).map(x=>x.it);
+ if(PAL.sel>=PAL.shown.length)PAL.sel=0;
+ const box=$('#palr');if(!box)return;
+ box.innerHTML=PAL.shown.length?PAL.shown.map((it,i)=>`<button class="pali${i===PAL.sel?' on':''}" data-pi="${i}"><span class="plt"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span><span class="plg">${esc(it.tag||'')}</span></button>`).join(''):'<div class="pfn">مفيش حاجة بالاسم ده</div>';
+ const on=box.querySelector('.pali.on');if(on)on.scrollIntoView({block:'nearest'});
+}
+function palOpen(){
+ PAL.items=paletteItems();PAL.sel=0;
+ const pal=$('#pal'),inp=$('#pali');
+ if(!pal||!inp)return;
+ pal.classList.add('on');inp.value='';palPaint();
+ setTimeout(()=>inp.focus(),20);
+}
+function palClose(){const pal=$('#pal');if(pal)pal.classList.remove('on')}
+function palMove(d){
+ if(!PAL.shown.length)return;
+ PAL.sel=(PAL.sel+d+PAL.shown.length)%PAL.shown.length;
+ palPaint();
+}
+function palRun(i){
+ const it=PAL.shown[i];if(!it)return;
+ palClose();
+ try{it.run()}catch(e){toast('مش قادر أنفّذ الأمر ده')}
+}
 /* ---------- events ---------- */
+const palI=$('#pali');
+if(palI){
+ palI.addEventListener('input',()=>{PAL.sel=0;palPaint()});
+ palI.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();palMove(1)}
+  else if(e.key==='ArrowUp'){e.preventDefault();palMove(-1)}
+  else if(e.key==='Enter'){e.preventDefault();palRun(PAL.sel)}
+  else if(e.key==='Escape'){e.preventDefault();palClose()}});
+}
+const palBox=$('#palr');
+if(palBox)palBox.addEventListener('click',e=>{const b=e.target.closest('[data-pi]');if(b)palRun(+b.dataset.pi)});
+const palBd=$('#palbd');
+if(palBd)palBd.addEventListener('click',palClose);
+const palBtn=$('#palk');
+if(palBtn)palBtn.onclick=()=>palOpen();
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();const on=$('#pal').classList.contains('on');on?palClose():palOpen()}
+});
 $('#hist').addEventListener('click',e=>{const rn=e.target.closest('[data-ren]');if(rn){startRename(rn.dataset.ren);return}
  const md=e.target.closest('[data-md]');if(md){const cc=chatById(md.dataset.md);if(cc)dlChat(cc);return}
  const d=e.target.closest('[data-del]');if(d){if(state.busy)return;
