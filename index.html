@@ -500,6 +500,9 @@ body.shared #pvs{background:#0b0a0d}
 .dfplus{color:#4ade80;font-weight:700}
 .dfminus{color:#f87171;font-weight:700}
 @media(max-width:560px){.dfw{max-height:44vh}.dft{font-size:11.5px}.dfr{grid-template-columns:34px 34px minmax(0,1fr)}}
+.dfmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){.mc .mh .fmeta.dfmeta{font-size:11px}}
+@media(max-width:340px){.mc .mh .fmeta.dfmeta{font-size:10px}}
 </style>
 </head>
 <body>
@@ -1709,7 +1712,7 @@ function showDiff(f,src){
   if(hi)rows+='<div class="dfgap">\u22ef</div>';
   h.forEach(o=>{const t=o[0]==='+'?B[o[2]]:A[o[1]];
    rows+='<div class="dfr'+(o[0]==='+'?' add':o[0]==='-'?' del':'')+'"><span class="dfl">'+(o[1]>=0?o[1]+1:'')+'</span><span class="dfl">'+(o[2]>=0?o[2]+1:'')+'</span><span class="dfx">'+(o[0]==='='?'  ':o[0]==='+'?'+ ':'\u2212 ')+esc(t)+'</span></div>'})});
- modal('<div class="mh"><div class="mi">'+IC.file+'</div><div style="flex:1;min-width:0"><div class="fh"><h3>'+esc(f.n)+'</h3></div><p class="fmeta">النسخة اللي قبله '+hm(hv.ts)+' \u00b7 <span class="dfplus">+'+add+'</span> <span class="dfminus">\u2212'+del+'</span> \u00b7 '+hunks.length+(hunks.length===1?' مكان':' أماكن')+'</p></div></div>'
+ modal('<div class="mh"><div class="mi">'+IC.file+'</div><div style="flex:1;min-width:0"><div class="fh"><h3>'+esc(f.n)+'</h3></div><p class="fmeta dfmeta">آخر نسخة '+hm(hv.ts)+' \u00b7 <span class="dfplus">+'+add+'</span> <span class="dfminus">\u2212'+del+'</span> \u00b7 '+(hunks.length===1?'مكان واحد':hunks.length===2?'مكانين':hunks.length+' أماكن')+'</p></div></div>'
   +'<div class="mb"><div class="dfw"><div class="dft">'+rows+'</div></div>'
   +'<div class="mrow"><button class="g" id="dfback">رجّع اللي قبله</button><button id="dfcode">ارجع للكود</button><button id="dfcls">إغلاق</button></div></div>');
  const bk=$('#dfback'),cd=$('#dfcode'),cl=$('#dfcls');
