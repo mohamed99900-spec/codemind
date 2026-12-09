@@ -2400,11 +2400,16 @@ function restoreAll(file){
 }
 $('#rfile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)restoreAll(f)};
 const LS_LIMIT=5*1024*1024;
-const LS_LABELS={'cm_chats':'المحادثات','cm_snaps':'نسخ المشاريع','cm_hist':'سجل تعديلات الملفات','cm_trash':'المحذوفات','cm_imports':'المشاريع المستوردة','cm_edraft':'مسودات تعديل الملفات','cm_deep':'إعدادات','cm_wrap':'إعدادات','cm_pvw':'إعدادات','cm_groq':'مفتاحك'};
+const LS_LABELS={'cm_chats':'المحادثات','cm_snaps':'نسخ المشاريع','cm_hist':'سجل تعديلات الملفات','cm_trash':'المحذوفات','cm_imports':'المشاريع المستوردة','cm_edraft':'مسودات تعديل الملفات','cm_deep':'الإعدادات','cm_wrap':'الإعدادات','cm_pvw':'الإعدادات','cm_sort':'الإعدادات','cm_groq':'مفتاحك'};
 function lsParts(){
- const out=[];let other=0;
- try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const b=((localStorage.getItem(k)||'').length+k.length)*2;const l=LS_LABELS[k];if(l)out.push({k,l,b});else other+=b}}catch(e){}
- out.sort((a,b)=>b.b-a.b);if(other>0)out.push({k:'',l:'حاجات تانية',b:other});return out}
+ const agg={};let other=0,otherN=0;
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const b=((localStorage.getItem(k)||'').length+k.length)*2;const l=LS_LABELS[k];if(l)agg[l]=(agg[l]||0)+b;else{other+=b;otherN++}}}catch(e){}
+ const out=Object.keys(agg).map(l=>({k:l,l,b:agg[l]})).filter(p=>p.b>0);
+ out.sort((a,b)=>b.b-a.b);
+ const known=out.reduce((t,p)=>t+p.b,0),tot=known+other;
+ const rem=Math.max(0,tot-known);
+ if(rem>0)out.push({k:'',l:'حاجات تانية',b:rem,n:otherN});
+ return out}
 function lsTotal(){return lsParts().reduce((t,p)=>t+p.b,0)}
 function fmtB(b){return b<1024?b+' بايت':b<1048576?Math.round(b/1024)+' كيلو':(b/1048576).toFixed(1)+' ميجا'}
 function spaceBox(){
@@ -2413,11 +2418,13 @@ function spaceBox(){
 function storageModal(){
  const parts=lsParts(),tot=lsTotal(),pct=Math.min(100,Math.round(tot/LS_LIMIT*100)),hot=pct>=85;
  const rows=parts.map(p=>'<div class="stpart"><span>'+esc(p.l)+'</span><em>'+fmtB(p.b)+'</em></div>').join('')||'<div class="stpart"><span>مفيش بيانات محفوظة</span><em>0</em></div>';
+ const otherRow=parts.find(p=>p.k==='');
+ const otherNote=otherRow?('<p class="stnote">«حاجات تانية» مش بيانات CodeMind — صفحات أو تطبيقات تانية على نفس الدومين، وبتاخد من نفس مساحة المتصفح.</p>'):'';
  const hasDraft=Object.keys(LS.get('cm_edraft',{})).length>0;
  modal('<div class="mh"><div class="mi">'+IC.gear+'</div><div><h3>المساحة</h3><p>≈ '+fmtB(tot)+' من '+fmtB(LS_LIMIT)+' · '+pct+'٪</p></div></div>'
  +'<div class="mb"><div class="stbox"><div class="strow"><span>المستخدم</span><b>'+fmtB(tot)+'</b></div><div class="stbar'+(hot?' hot':'')+'"><i style="width:'+Math.max(pct,2)+'%"></i></div>'
  +(hot?'<p class="stnote bad">المساحة قربت تتملي. لو وصلت 100٪ الرسايل الجديدة مش هتتحفظ — امسح حاجة من اللي تحت.</p>':'<p class="stnote">بياناتك كلها على الجهاز. المتصفح بيدي التطبيق حوالي 5 ميجا.</p>')
- +'</div><div class="stparts">'+rows+'</div>'
+ +'</div><div class="stparts">'+rows+'</div>'+otherNote
  +'<div class="mrow">'+(HIST.length?'<button id="sthist">امسح سجل التعديلات ('+HIST.length+')</button>':'')+(SNAPS.length?'<button id="stsnap">امسح نسخ المشاريع ('+SNAPS.length+')</button>':'')+(TRASH.length?'<button id="sttrash">امسح المحذوفات ('+TRASH.length+')</button>':'')+(hasDraft?'<button id="stdraft">امسح المسودات</button>':'')+'<button class="g" id="stcls">إغلاق</button></div></div>');
  $('#stcls').onclick=closeModal;
  const hb=$('#sthist');if(hb)hb.onclick=()=>{HIST=[];localStorage.removeItem('cm_hist');toast('اتمسح سجل التعديلات');storageModal()};
