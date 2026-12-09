@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:padding-box}
 #app{display:flex;height:100%;height:var(--vvh,100dvh)}
 button,a,summary,label,select,input,textarea,.hi,.card,[role=button],[data-act]{touch-action:manipulation}
+#offp{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;transform:translate(-50%,-8px);padding:5px 14px;border-radius:20px;background:rgba(44,30,20,.95);border:1px solid rgba(255,176,96,.45);color:#FFD9B0;font:600 12px var(--sans);opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease);z-index:150;white-space:nowrap}#offp.on{opacity:1;transform:translate(-50%,0)}
 body.kbd .hint{display:none}
 body.kbd #welcome{padding:2vh 0 0}body.kbd #welcome .logo,body.kbd #welcome .eyebrow,body.kbd #welcome p,body.kbd #welcome .cards{display:none}body.kbd #welcome h1{margin:0}
 /* ---------- panels ---------- */
@@ -2537,6 +2538,7 @@ function buzz(n){try{if(navigator.vibrate&&(window.matchMedia&&matchMedia('(poin
 async function onSend(){if(state.busy){stopGen();return}buzz(8);
  if(state.atts.some(a=>a.busy)){toast('استنى لحد ما الملفات تخلص قراءة');return}
  const txt=inp.value.trim();if(!txt&&!state.atts.length)return;
+ if(navigator.onLine===false){toast('مفيش نت دلوقتي. رسالتك لسه في الخانة، ابعتها لما النت يرجع');return}
  
  let c=cur()||newChat();
  if(state.editAt!=null){if(state.editAt>=0){c.msgs=c.msgs.slice(0,state.editAt);if(!c.msgs.length)c.title='محادثة جديدة'}cancelEdit()}
@@ -2546,7 +2548,7 @@ async function onSend(){if(state.busy){stopGen();return}buzz(8);
  state.chats=[c,...state.chats.filter(x=>x!==c)];
  inp.value='';autoGrow();try{draftSave(draftKey!=null?draftKey:draftId(),'')}catch(e){}state.atts=[];renderAtts();
  const am={role:'assistant',ts:Date.now(),content:'',streaming:true};c.msgs.push(am);save();renderAppend();stream(c,am)}
-async function contLast(){const c=cur();if(!c)return;const m=c.msgs[c.msgs.length-1];
+async function contLast(){const c=cur();if(!c)return;if(navigator.onLine===false){toast('مفيش نت دلوقتي. جرّب تاني لما يرجع');return}const m=c.msgs[c.msgs.length-1];
  if(!m||m.role!=='assistant'||!m.content)return;
  if(!m.ts)m.ts=Date.now();
  const ctrl=new AbortController();state.abort=ctrl;state.busy=true;m.streaming=true;m.err='';m.retryable=false;render(true);setBtn();
@@ -2556,7 +2558,7 @@ async function contLast(){const c=cur();if(!c)return;const m=c.msgs[c.msgs.lengt
  }catch(e){if(e.name!=='AbortError')m.err='حصل خطأ غير متوقع: '+e.message}
  m.streaming=false;state.busy=false;state.abort=null;save();render();
  try{autoOpenProject(c,m)}catch(e){}}
-function regen(){if(state.busy)return;const c=cur();if(!c)return;
+function regen(){if(state.busy)return;if(navigator.onLine===false){toast('مفيش نت دلوقتي. جرّب تاني لما يرجع');return}const c=cur();if(!c)return;
  const l=c.msgs[c.msgs.length-1];if(l&&l.role==='assistant')c.msgs.pop();const am={role:'assistant',ts:Date.now(),content:'',streaming:true};c.msgs.push(am);render(true);stream(c,am)}
 /* ---------- icons ---------- */
 const put=(id,svg)=>{const e=document.getElementById(id);if(e)e.innerHTML=svg};
@@ -2585,6 +2587,7 @@ put('ic-toolb',IC.tools);put('ic-upb',IC.bolt);put('ic-bimg',IC.img);put('ic-bfi
  render(true);
  if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})}catch(e){}try{navigator.serviceWorker.addEventListener('message',function(ev){if(ev.data&&ev.data.cm==='update'){toastAct('<span>فيه نسخة أحدث من CodeMind</span><button id="cmupd">حدّث</button>',15000);const b=$('#cmupd');if(b)b.onclick=()=>location.reload()}})}catch(e){}}
  window.__cmState=()=>state;
+ window.cmApi={toast:toast,closeFind:closeFind,fitBottom:fitBottom,jmpSync:jmpSync};
  function rememberCur(){try{LS.set('cm_cur',state.cur||'')}catch(e){}}
  addEventListener('pagehide',rememberCur);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')rememberCur()});
@@ -2600,7 +2603,7 @@ const defs=[
  ['mo',()=>E('mo')&&E('mo').classList.contains('open'),()=>{E('mo').click()}],
  ['pv',()=>E('pv')&&E('pv').classList.contains('open'),()=>{const b=E('pvb');const x=E('pvx');if(b&&b.classList.contains('on'))b.click();else if(x)x.click()}],
  ['side',()=>innerWidth<=820&&E('app')&&!E('app').classList.contains('collapsed'),()=>{const x=E('shade');if(x)x.click()}],
- ['findp',()=>E('findp')&&E('findp').classList.contains('on'),()=>{if(typeof closeFind==='function')closeFind()}]];
+ ['findp',()=>E('findp')&&E('findp').classList.contains('on'),()=>{if(window.cmApi)cmApi.closeFind()}]];
 const openCount=()=>defs.filter(d=>d[1]()).length;
 let pushed=0,ignore=0,t=0;
 function sync(){t=0;const n=openCount();
@@ -2629,9 +2632,13 @@ document.addEventListener('touchcancel',()=>{ok=false},{passive:true});
 window.cmSwipeOK=true;})();
 
 ;(function(){const vv=window.visualViewport;if(!vv)return;const root=document.documentElement;let full=Math.max(innerHeight,vv.height),last=-1;
-window.cmFitVV=function(h,f){const kb=f-h>120;const v=kb?Math.round(h):0;if(v===last)return kb;last=v;if(kb){root.style.setProperty('--vvh',v+'px');document.body.classList.add('kbd')}else{root.style.removeProperty('--vvh');document.body.classList.remove('kbd')}try{fitBottom();jmpSync()}catch(e){}return kb};
+window.cmFitVV=function(h,f){const kb=f-h>120;const v=kb?Math.round(h):0;if(v===last)return kb;last=v;if(kb){root.style.setProperty('--vvh',v+'px');document.body.classList.add('kbd')}else{root.style.removeProperty('--vvh');document.body.classList.remove('kbd')}try{cmApi.fitBottom();cmApi.jmpSync()}catch(e){}return kb};
 function fit(){if(vv.height>full)full=vv.height;const kb=cmFitVV(vv.height,full);if(kb){window.scrollTo(0,0);const c=document.querySelector('#chat');if(c&&document.activeElement&&document.activeElement.id==='in')c.scrollTop=c.scrollHeight}}
 vv.addEventListener('resize',fit);vv.addEventListener('scroll',()=>{if(document.body.classList.contains('kbd'))window.scrollTo(0,0)});
 window.addEventListener('orientationchange',()=>{setTimeout(()=>{full=Math.max(innerHeight,vv.height);last=-1;fit()},400)});})();
+
+;(function(){let pill=null;function ensure(){if(pill)return pill;pill=document.createElement('div');pill.id='offp';pill.setAttribute('role','status');pill.textContent='مفيش نت · اللي اتحفظ متاح';document.body.appendChild(pill);return pill}
+function set(){const off=navigator.onLine===false;const p=ensure();const tp=document.getElementById('top');if(tp)p.style.top=(Math.round(tp.getBoundingClientRect().bottom)+8)+'px';p.classList.toggle('on',off);document.body.classList.toggle('offline',off)}
+window.addEventListener('offline',set);window.addEventListener('online',()=>{set();try{cmApi.toast('النت رجع')}catch(e){}});set()})();
 
 </script></body></html>
